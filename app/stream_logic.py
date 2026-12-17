@@ -2,7 +2,7 @@
 
 Everything in this module is side-effect free — no sockets, no threads, no asyncio.
 `streams.py` and `crypto_stream.py` do the I/O and delegate the decisions here, which
-is what makes the parts that actually break (差量订阅、重连退避、成交窗口、符号清洗)
+is what makes the parts that actually break (delta subscriptions, reconnect backoff, fill windows, symbol sanitization)
 testable without opening a connection.
 
 Symbol validation is injected by the caller: stocks go through `valid_symbol` and

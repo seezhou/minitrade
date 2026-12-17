@@ -43,7 +43,7 @@ def test_dotted_and_hyphenated_symbols_are_valid():
 
 @pytest.mark.parametrize("symbol", ["AAPL US", "$AAPL", "1234", "AAPL!"])
 def test_rejects_malformed_symbols(symbol):
-    assert "有效的股票代码" in rejection(order(symbol=symbol))
+    assert "valid stock symbol" in rejection(order(symbol=symbol))
 
 
 @pytest.mark.parametrize("symbol", ["", "TOOLONGSYMBOLX"])
@@ -53,8 +53,8 @@ def test_symbol_length_is_blocked_by_the_schema(symbol):
 
 
 def test_requires_exactly_one_of_qty_and_notional():
-    assert "必须且只能填写一个" in rejection(order(qty=None))
-    assert "必须且只能填写一个" in rejection(order(qty=1, notional=100))
+    assert "exactly one of quantity" in rejection(order(qty=None))
+    assert "exactly one of quantity" in rejection(order(qty=1, notional=100))
 
 
 @pytest.mark.parametrize(
@@ -84,12 +84,12 @@ def test_fractional_shares_pass_on_market_day_simple():
     ],
 )
 def test_fractional_shares_are_restricted_to_market_day(overrides):
-    assert "碎股只能用于市价单" in rejection(order(**overrides))
+    assert "Fractional shares are only supported for market orders" in rejection(order(**overrides))
 
 
 def test_fractional_shares_cannot_use_order_classes():
     payload = order(qty=1.5, order_class="bracket", take_profit=110, stop_loss=90)
-    assert "碎股不支持" in rejection(payload)
+    assert "Fractional shares are not supported" in rejection(payload)
 
 
 # ---------------------------------------------------------------------------
@@ -98,16 +98,16 @@ def test_fractional_shares_cannot_use_order_classes():
 
 
 def test_notional_only_supports_simple_market_orders():
-    assert "按金额下单只支持简单的市价单" in rejection(
+    assert "Notional orders only support simple market orders" in rejection(
         order(qty=None, notional=100, order_type="limit", limit_price=100)
     )
-    assert "按金额下单只支持简单的市价单" in rejection(
+    assert "Notional orders only support simple market orders" in rejection(
         order(qty=None, notional=100, order_class="bracket", take_profit=110, stop_loss=90)
     )
 
 
 def test_notional_sell_is_rejected():
-    assert "卖出请使用股数" in rejection(order(qty=None, notional=100, side="sell"))
+    assert "Use a share quantity for sell orders" in rejection(order(qty=None, notional=100, side="sell"))
 
 
 # ---------------------------------------------------------------------------
@@ -116,27 +116,27 @@ def test_notional_sell_is_rejected():
 
 
 def test_limit_order_requires_a_limit_price():
-    assert "限价单需要填写限价" in rejection(order(order_type="limit"))
+    assert "A limit order requires a limit price" in rejection(order(order_type="limit"))
 
 
 def test_stop_order_requires_a_stop_price():
-    assert "止损单需要填写触发价" in rejection(order(order_type="stop"))
+    assert "A stop order requires a stop price" in rejection(order(order_type="stop"))
 
 
 def test_stop_limit_requires_both_prices():
-    assert "止损限价单需要同时填写触发价和限价" in rejection(order(order_type="stop_limit", stop_price=90))
+    assert "A stop-limit order requires both a stop price and a limit price" in rejection(order(order_type="stop_limit", stop_price=90))
 
 
 def test_trailing_stop_needs_exactly_one_trigger():
-    assert "二者只能选一个" in rejection(order(order_type="trailing_stop"))
-    assert "二者只能选一个" in rejection(order(order_type="trailing_stop", trail_price=5, trail_percent=2))
+    assert "but not both" in rejection(order(order_type="trailing_stop"))
+    assert "but not both" in rejection(order(order_type="trailing_stop", trail_price=5, trail_percent=2))
     assert _validate_order(order(order_type="trailing_stop", trail_price=5)) == "AAPL"
     assert _validate_order(order(order_type="trailing_stop", trail_percent=2)) == "AAPL"
 
 
 def test_market_order_rejects_price_fields():
-    assert "市价单不应包含限价或触发价" in rejection(order(limit_price=100))
-    assert "市价单不应包含限价或触发价" in rejection(order(stop_price=90))
+    assert "A market order must not include a limit price or stop price" in rejection(order(limit_price=100))
+    assert "A market order must not include a limit price or stop price" in rejection(order(stop_price=90))
 
 
 # ---------------------------------------------------------------------------
@@ -150,13 +150,13 @@ def test_extended_hours_accepts_integer_limit_day():
 
 
 def test_extended_hours_requires_limit_and_day():
-    assert "延长时段只支持限价单" in rejection(order(extended_hours=True))
-    assert "延长时段只支持限价单" in rejection(order(order_type="limit", limit_price=100, time_in_force="gtc", extended_hours=True))
+    assert "Extended hours only support limit orders" in rejection(order(extended_hours=True))
+    assert "Extended hours only support limit orders" in rejection(order(order_type="limit", limit_price=100, time_in_force="gtc", extended_hours=True))
 
 
 def test_extended_hours_rejects_order_classes():
     payload = order(order_type="limit", limit_price=100, extended_hours=True, order_class="oco", take_profit=110, stop_loss=90)
-    assert "延长时段不支持括号" in rejection(payload)
+    assert "Extended hours do not support bracket" in rejection(payload)
 
 
 # ---------------------------------------------------------------------------
@@ -165,36 +165,36 @@ def test_extended_hours_rejects_order_classes():
 
 
 def test_bracket_requires_both_exits():
-    assert "括号订单需要同时设置止盈价和止损价" in rejection(order(order_class="bracket", take_profit=110))
-    assert "括号订单需要同时设置止盈价和止损价" in rejection(order(order_class="bracket", stop_loss=90))
+    assert "require both a take-profit price and a stop-loss price" in rejection(order(order_class="bracket", take_profit=110))
+    assert "require both a take-profit price and a stop-loss price" in rejection(order(order_class="bracket", stop_loss=90))
 
 
 def test_bracket_only_allows_buy_side():
     payload = order(side="sell", order_class="bracket", take_profit=110, stop_loss=90)
-    assert "只支持买入方向的括号订单" in rejection(payload)
+    assert "Only buy-side bracket orders are supported" in rejection(payload)
 
 
 def test_oco_requires_both_exits():
-    assert "括号订单需要同时设置止盈价和止损价" in rejection(order(order_class="oco", take_profit=110))
+    assert "require both a take-profit price and a stop-loss price" in rejection(order(order_class="oco", take_profit=110))
 
 
 def test_oco_and_oto_entry_must_be_market_or_limit():
     for order_class in ("oco", "oto"):
         payload = order(order_class=order_class, order_type="stop", stop_price=90, take_profit=110, stop_loss=80)
-        assert "主单只支持市价或限价" in rejection(payload)
+        assert "must be a market or limit order" in rejection(payload)
 
 
 def test_oto_requires_at_least_one_exit():
-    assert "OTO 订单至少需要一个止盈或止损出口" in rejection(order(order_class="oto"))
+    assert "An OTO order needs at least one take-profit or stop-loss exit" in rejection(order(order_class="oto"))
 
 
 def test_simple_order_rejects_exit_prices():
-    assert "普通订单不支持止盈/止损" in rejection(order(take_profit=110))
-    assert "普通订单不支持止盈/止损" in rejection(order(stop_loss=90))
+    assert "Simple orders do not support take-profit / stop-loss" in rejection(order(take_profit=110))
+    assert "Simple orders do not support take-profit / stop-loss" in rejection(order(stop_loss=90))
 
 
 def test_client_order_id_cannot_be_blank():
-    assert "不能只包含空白字符" in rejection(order(client_order_id="   "))
+    assert "cannot contain only whitespace" in rejection(order(client_order_id="   "))
 
 
 def test_valid_oto_passes():
@@ -228,7 +228,7 @@ def test_oversell_is_blocked(upstream):
     with pytest.raises(HTTPException) as info:
         _check_sell("AAPL", order(side="sell", qty=11))
     assert info.value.status_code == 422
-    assert "可卖数量不足" in str(info.value.detail)
+    assert "Not enough shares to sell" in str(info.value.detail)
 
 
 def test_open_sell_orders_are_subtracted(upstream):

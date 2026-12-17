@@ -14,8 +14,8 @@ export const state = {
   toast: null,
   tradeModal: null,
   searchOpen: false,
-  streamStatus: { state: "idle", message: "实时行情尚未连接" },
-  orderStatus: { state: "idle", message: "订单更新流尚未连接" },
+  streamStatus: { state: "idle", message: "The live market stream is not connected yet" },
+  orderStatus: { state: "idle", message: "The order update stream is not connected yet" },
   lastOrderEvent: null,
 };
 
@@ -81,7 +81,7 @@ export async function refreshTrading({ silent = false } = {}) {
     orders: orders.status === "fulfilled" ? orders.value : state.orders,
     accountConfig: config.status === "fulfilled" ? config.value : state.accountConfig,
     tradingLoading: false,
-    tradingError: error ? error.reason?.message || "账户数据加载失败" : "",
+    tradingError: error ? error.reason?.message || "Failed to load account data" : "",
   });
 }
 
@@ -135,25 +135,25 @@ export async function findDefaultWatchlist() {
 export async function addSymbolToDefaultWatchlist(symbol) {
   const list = await findDefaultWatchlist();
   if (!list) {
-    const created = await api("/api/watchlists", { method: "POST", body: { name: "我的自选", symbols: [symbol] } });
+    const created = await api("/api/watchlists", { method: "POST", body: { name: "My watchlist", symbols: [symbol] } });
     addWatchlistLocal(created);
-    notify(`已创建自选列表并加入 ${symbol}`, "success");
+    notify(`Watchlist created with ${symbol}`, "success");
     return created;
   }
   if (list.symbols.includes(symbol)) {
-    notify(`${symbol} 已在自选列表中`);
+    notify(`${symbol} is already in the watchlist`);
     return list;
   }
   const updated = await api(`/api/watchlists/${list.id}/symbols`, { method: "POST", body: { symbol } });
   mutateWatchlist(updated);
-  notify(`已把 ${symbol} 加入自选`, "success");
+  notify(`${symbol} added to the watchlist`, "success");
   return updated;
 }
 
 export async function removeSymbolFromWatchlist(watchlistId, symbol) {
   const updated = await api(`/api/watchlists/${watchlistId}/symbols/${symbol}`, { method: "DELETE" });
   mutateWatchlist(updated);
-  notify(`已从自选移除 ${symbol}`);
+  notify(`${symbol} removed from the watchlist`);
   return updated;
 }
 

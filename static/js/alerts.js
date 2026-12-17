@@ -52,7 +52,7 @@ export function addRule({ symbol, op, price }) {
     price,
     created_at: new Date().toISOString(),
   });
-  if (!rule) throw new Error("请输入有效的提醒价格。");
+  if (!rule) throw new Error("Please enter a valid alert price.");
   const current = getRules();
   const duplicate = current.some((item) => (
     !item.triggered_at && item.symbol === rule.symbol && item.op === rule.op && item.price === rule.price
@@ -120,7 +120,7 @@ export async function requestNotificationPermission() {
 function systemNotify(text) {
   if (!notificationsEnabled() || !notificationsSupported() || Notification.permission !== "granted") return;
   try {
-    new Notification("MiniTrade 价格提醒", { body: text, tag: text });
+    new Notification("MiniTrade price alert", { body: text, tag: text });
   } catch {
     /* some browsers block constructor notifications */
   }

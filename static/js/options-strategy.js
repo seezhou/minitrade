@@ -8,53 +8,53 @@ import { Icon } from "./icons.js";
 
 const STRATEGIES = {
   long_call: {
-    label: "买入看涨",
-    desc: "看涨，风险有限、收益无限",
+    label: "Long call",
+    desc: "Bullish, limited risk, unlimited reward",
     legs: [{ kind: "call", side: "buy", offset: 0 }],
   },
   long_put: {
-    label: "买入看跌",
-    desc: "看跌，风险有限、收益有限",
+    label: "Long put",
+    desc: "Bearish, limited risk, limited reward",
     legs: [{ kind: "put", side: "buy", offset: 0 }],
   },
   bull_call_spread: {
-    label: "牛市看涨价差",
-    desc: "买入低行权价 Call，卖出高行权价 Call",
+    label: "Bull call spread",
+    desc: "Buy a lower-strike call, sell a higher-strike call",
     legs: [{ kind: "call", side: "buy", offset: 0 }, { kind: "call", side: "sell", offset: 2 }],
   },
   bear_put_spread: {
-    label: "熊市看跌价差",
-    desc: "买入高行权价 Put，卖出低行权价 Put",
+    label: "Bear put spread",
+    desc: "Buy a higher-strike put, sell a lower-strike put",
     legs: [{ kind: "put", side: "buy", offset: 0 }, { kind: "put", side: "sell", offset: -2 }],
   },
   long_straddle: {
-    label: "买入跨式",
-    desc: "同一行权价同时买入 Call 和 Put",
+    label: "Long straddle",
+    desc: "Buy a call and a put at the same strike",
     legs: [{ kind: "call", side: "buy", offset: 0 }, { kind: "put", side: "buy", offset: 0 }],
   },
   long_strangle: {
-    label: "买入宽跨式",
-    desc: "买入虚值 Call + 虚值 Put，等待大波动",
+    label: "Long strangle",
+    desc: "Buy an OTM call and an OTM put, waiting for a big move",
     legs: [{ kind: "call", side: "buy", offset: 2 }, { kind: "put", side: "buy", offset: -2 }],
   },
   // Credit strategies: the combo receives premium. Alpaca quotes the net price as a
   // positive number (see the official iron condor example), so `limit_price` stays
   // unsigned; only the payoff direction flips.
   bear_call_spread: {
-    label: "熊市看涨价差",
-    desc: "卖出低行权价 Call，买入高行权价 Call，赚取权利金",
+    label: "Bear call spread",
+    desc: "Sell a lower-strike call, buy a higher-strike call, collect premium",
     credit: true,
     legs: [{ kind: "call", side: "sell", offset: 2 }, { kind: "call", side: "buy", offset: 4 }],
   },
   bull_put_spread: {
-    label: "牛市看跌价差",
-    desc: "卖出高行权价 Put，买入低行权价 Put，赚取权利金",
+    label: "Bull put spread",
+    desc: "Sell a higher-strike put, buy a lower-strike put, collect premium",
     credit: true,
     legs: [{ kind: "put", side: "sell", offset: -2 }, { kind: "put", side: "buy", offset: -4 }],
   },
   iron_condor: {
-    label: "铁鹰",
-    desc: "卖虚值 Put + 卖虚值 Call，两侧各买一张更虚值的合约做保护",
+    label: "Iron condor",
+    desc: "Sell an OTM put and an OTM call, and buy a further OTM contract on each side as protection",
     credit: true,
     legs: [
       { kind: "put", side: "buy", offset: -4 },
@@ -66,15 +66,15 @@ const STRATEGIES = {
   // The two `stock` strategies carry a share leg that is NOT part of the order:
   // you must already own 100 shares per contract, and only the option leg is sent.
   covered_call: {
-    label: "备兑看涨",
-    desc: "持有 100 股 + 卖出 Call，收权利金、封顶上方收益",
+    label: "Covered call",
+    desc: "Hold 100 shares and sell a call, collecting premium and capping the upside",
     stock: "long",
     credit: true,
     legs: [{ kind: "call", side: "sell", offset: 2 }],
   },
   protective_put: {
-    label: "保护性看跌",
-    desc: "持有 100 股 + 买入 Put，为下跌买保险",
+    label: "Protective put",
+    desc: "Hold 100 shares and buy a put as downside insurance",
     stock: "long",
     legs: [{ kind: "put", side: "buy", offset: -2 }],
   },
@@ -200,14 +200,14 @@ export function OptionsStrategy({ symbol, chain, expiry, spot }) {
 
   async function submit() {
     setError("");
-    if (!legs.length || legs.some((leg) => !leg.contract)) return setError("当前到期日没有可用的期权合约。");
-    if (!Number.isInteger(Number(qty)) || Number(qty) <= 0) return setError("合约数需要为正整数。");
-    if (orderType === "limit" && (!entry || entry <= 0)) return setError("请输入有效的净限价。");
-    if (stockBlocked) return setError(`正股不足：需要 ${shareTarget} 股 ${symbol}，当前持有 ${stockPosition.qty} 股。`);
-    const summary = legs.map((leg) => `${leg.side === "buy" ? "买" : "卖"} ${leg.contract.symbol}`).join(" / ");
-    const stockLine = def.stock ? `\n正股 ${symbol}：持有 ${stockPosition.qty} 股 / 需要 ${shareTarget} 股（不计入本次订单）` : "";
-    const priceLine = `${def.legs.length > 1 ? "净限价" : "限价"} $${entry.toFixed(2)}${isCredit ? "（净收入）" : "（净支出）"}`;
-    if (!confirm(`${def.label}\n${summary}${stockLine}\n${qty} 组，${orderType === "limit" ? priceLine : "市价"}。\n\n确认发送到 Alpaca 纸面账户？`)) return;
+    if (!legs.length || legs.some((leg) => !leg.contract)) return setError("No option contracts are available for this expiration.");
+    if (!Number.isInteger(Number(qty)) || Number(qty) <= 0) return setError("The number of contracts must be a positive integer.");
+    if (orderType === "limit" && (!entry || entry <= 0)) return setError("Please enter a valid net limit price.");
+    if (stockBlocked) return setError(`Not enough shares: ${shareTarget} shares of ${symbol} are required, you hold ${stockPosition.qty}.`);
+    const summary = legs.map((leg) => `${leg.side === "buy" ? "Buy" : "Sell"} ${leg.contract.symbol}`).join(" / ");
+    const stockLine = def.stock ? `\nStock ${symbol}: holding ${stockPosition.qty} shares / ${shareTarget} required (not part of this order)` : "";
+    const priceLine = `${def.legs.length > 1 ? "Net limit" : "Limit"} $${entry.toFixed(2)}${isCredit ? " (net credit)" : " (net debit)"}`;
+    if (!confirm(`${def.label}\n${summary}${stockLine}\n${qty} contract(s), ${orderType === "limit" ? priceLine : "market"}.\n\nSend this to your Alpaca paper account?`)) return;
     setBusy(true);
     try {
       const payload = {
@@ -223,7 +223,7 @@ export function OptionsStrategy({ symbol, chain, expiry, spot }) {
       };
       if (orderType === "limit") payload.limit_price = Number(entry.toFixed(2));
       await api(`/api/stocks/${encodeURIComponent(symbol)}/options/orders`, { method: "POST", body: payload });
-      notify(`${def.label} 已提交到 Alpaca 纸面账户`, "success");
+      notify(`${def.label} submitted to your Alpaca paper account`, "success");
       await refreshTrading({ silent: true });
     } catch (reason) {
       setError(reason.message);
@@ -235,32 +235,32 @@ export function OptionsStrategy({ symbol, chain, expiry, spot }) {
   return html`<div class="card card-pad strategy-card" id="option-strategy">
     <div class="strategy-head">
       <div>
-        <div class="card-title">期权策略台 <${Badge} tone="blue">LEVEL 3<//></div>
-        <div class="card-sub">${def.desc} · 到期 ${expiry} · 现价 ${fmt.price(spot || chain?.spot)}</div>
+        <div class="card-title">Options strategy desk <${Badge} tone="blue">LEVEL 3<//></div>
+        <div class="card-sub">${def.desc} · Expiry ${expiry} · Spot ${fmt.price(spot || chain?.spot)}</div>
       </div>
-      <div class="text-right text-xs text-muted">账户期权等级 3<br />${def.stock ? "正股腿不计入订单" : "多腿按组合限价提交"}</div>
+      <div class="text-right text-xs text-muted">Account options level 3<br />${def.stock ? "The stock leg is not part of the order" : "Multi-leg orders are submitted as a combo limit order"}</div>
     </div>
 
     <div class="strategy-controls" style="margin-top:12px">
       <div class="field">
-        <label>策略</label>
+        <label>Strategy</label>
         <select class="select" value=${strategy} onChange=${(event) => setStrategy(event.currentTarget.value)}>
           ${Object.entries(STRATEGIES).map(([key, item]) => html`<option value=${key}>${item.label}</option>`)}
         </select>
       </div>
       <div class="field">
-        <label>合约数</label>
+        <label>Contracts</label>
         <input class="input" type="number" min="1" step="1" value=${qty} onInput=${(event) => setQty(Number(event.currentTarget.value))} />
       </div>
       <div class="field">
-        <label>订单类型</label>
+        <label>Order type</label>
         <select class="select" value=${orderType} onChange=${(event) => setOrderType(event.currentTarget.value)}>
-          <option value="limit">限价单</option>
-          ${canMarket ? html`<option value="market">市价单</option>` : null}
+          <option value="limit">Limit order</option>
+          ${canMarket ? html`<option value="market">Market order</option>` : null}
         </select>
       </div>
       <div class="field">
-        <label>${def.legs.length > 1 ? "净限价（每股）" : "限价（每股）"}${isCredit ? " · 收权利金" : ""}</label>
+        <label>${def.legs.length > 1 ? "Net limit (per share)" : "Limit (per share)"}${isCredit ? " · collect premium" : ""}</label>
         <div class="input-wrap">
           <input class="input" type="number" min="0.01" step="0.01" value=${limitPrice} disabled=${orderType === "market"} onInput=${(event) => { setPriceTouched(true); setLimitPrice(event.currentTarget.value); }} />
           <span class="input-suffix">USD</span>
@@ -270,48 +270,48 @@ export function OptionsStrategy({ symbol, chain, expiry, spot }) {
 
     <div class="strategy-legs" style="margin-top:10px">
       ${legs.map((leg) => html`<div class="strategy-leg">
-        <span class=${cls("leg-side", leg.side)}>${leg.side === "buy" ? "买入" : "卖出"}</span>
-        <span class="text-sm">${leg.kind === "call" ? "看涨 CALL" : "看跌 PUT"}</span>
+        <span class=${cls("leg-side", leg.side)}>${leg.side === "buy" ? "Buy" : "Sell"}</span>
+        <span class="text-sm">${leg.kind === "call" ? "CALL" : "PUT"}</span>
         <select class="select" value=${leg.contract?.strike ?? ""} onChange=${(event) => { setStrikes((current) => ({ ...current, [leg.index]: Number(event.currentTarget.value) })); setPriceTouched(false); }}>
           ${leg.rows.map((item) => html`<option value=${item.strike}>${fmt.num(item.strike, item.strike % 1 ? 2 : 0)} · ${fmt.price(item.mid ?? item.last)}</option>`)}
         </select>
-        <span class="leg-mid text-muted">买 ${fmt.price(leg.contract?.bid)} / 卖 ${fmt.price(leg.contract?.ask)}</span>
+        <span class="leg-mid text-muted">Bid ${fmt.price(leg.contract?.bid)} / Ask ${fmt.price(leg.contract?.ask)}</span>
         <span class="leg-mid">× ${leg.ratio ?? 1}</span>
       </div>`)}
     </div>
 
     ${def.stock ? html`<div class="text-sm" style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:baseline">
-      <span class="text-muted">正股腿</span>
-      <span>持有 <b>${fmt.num(stockPosition.qty, 4)}</b> 股 ${symbol}</span>
-      <span>需要 <b>${fmt.num(shareTarget, 0)}</b> 股（${qty} 张 × 100）</span>
-      ${stockPosition.basis ? html`<span class="text-muted">成本 ${fmt.price(stockPosition.basis)}</span>` : null}
-      ${stockBlocked ? html`<span class="negative">还差 ${fmt.num(missingShares, 0)} 股</span>` : html`<span class="positive">正股已覆盖</span>`}
+      <span class="text-muted">Stock leg</span>
+      <span>Holding <b>${fmt.num(stockPosition.qty, 4)}</b> shares of ${symbol}</span>
+      <span>Need <b>${fmt.num(shareTarget, 0)}</b> shares (${qty} contract(s) × 100)</span>
+      ${stockPosition.basis ? html`<span class="text-muted">Cost ${fmt.price(stockPosition.basis)}</span>` : null}
+      ${stockBlocked ? html`<span class="negative">${fmt.num(missingShares, 0)} shares short</span>` : html`<span class="positive">Stock leg covered</span>`}
     </div>` : null}
-    ${stockBlocked ? html`<div class="error-banner" style="margin-top:8px">正股不足：${def.label} 每张合约需要 100 股 ${symbol}，当前只有 ${fmt.num(stockPosition.qty, 4)} 股。请先买入正股，或改用不依赖正股的策略。</div>` : null}
+    ${stockBlocked ? html`<div class="error-banner" style="margin-top:8px">Not enough shares: ${def.label} needs 100 shares of ${symbol} per contract, you only hold ${fmt.num(stockPosition.qty, 4)}. Buy the stock first, or pick a strategy that does not depend on shares.</div>` : null}
 
     <div class="strategy-summary" style="margin-top:10px">
-      <div class="metric"><span>净权利金</span><strong>${fmt.money(Math.abs(netMid) * 100 * qty)}</strong><small>${netMid >= 0 ? "净支出" : "净收入"} · ${qty} 组</small></div>
-      <div class="metric"><span>最大亏损</span><strong class="negative">${payoff.maxLoss != null ? fmt.money(payoff.maxLoss) : "—"}</strong><small>${def.stock ? "含正股腿、按当前限价估算" : "按当前净限价估算"}</small></div>
-      <div class="metric"><span>最大收益</span><strong class="positive">${payoff.maxProfit != null ? fmt.money(payoff.maxProfit) : "无限"}</strong><small>到期日、未计费用</small></div>
-      <div class="metric"><span>盈亏平衡</span><strong>${payoff.breakevens.length ? payoff.breakevens.map((value) => fmt.price(value)).join(" / ") : "—"}</strong><small>标的价格</small></div>
+      <div class="metric"><span>Net premium</span><strong>${fmt.money(Math.abs(netMid) * 100 * qty)}</strong><small>${netMid >= 0 ? "Net debit" : "Net credit"} · ${qty} contract(s)</small></div>
+      <div class="metric"><span>Max loss</span><strong class="negative">${payoff.maxLoss != null ? fmt.money(payoff.maxLoss) : "—"}</strong><small>${def.stock ? "Includes the stock leg, estimated at the current limit price" : "Estimated at the current net limit price"}</small></div>
+      <div class="metric"><span>Max profit</span><strong class="positive">${payoff.maxProfit != null ? fmt.money(payoff.maxProfit) : "Unlimited"}</strong><small>At expiration, fees excluded</small></div>
+      <div class="metric"><span>Breakeven</span><strong>${payoff.breakevens.length ? payoff.breakevens.map((value) => fmt.price(value)).join(" / ") : "—"}</strong><small>Underlying price</small></div>
     </div>
 
     <div class="grid-2" style="gap:12px;margin-top:12px;align-items:stretch">
       <div class="payoff-wrap"><${PayoffChart} data=${payoff.points} spot=${spot || chain?.spot} entry=${entry} /></div>
       <div class="stack" style="gap:8px">
         <div class="modal-note">${def.stock
-          ? `正股腿不在订单里：本次只${def.legs[0].side === "sell" ? "卖出" : "买入"}期权，${shareTarget} 股 ${symbol} 需要你已持有。`
-          : `多腿期权会以一条 mleg 组合单发送；只有全部腿一起成交，避免裸腿风险。${isCredit ? "收取权利金时，净限价仍填正数（Alpaca 用绝对值表示）。" : ""}`}期权交易风险高，仅用于学习。</div>
+          ? `The stock leg is not in the order: this order only ${def.legs[0].side === "sell" ? "sells" : "buys"} the option, and the ${shareTarget} shares of ${symbol} must already be in your account.`
+          : `Multi-leg options are sent as a single mleg combo order, and all legs fill together, which avoids naked-leg risk.${isCredit ? " For a credit, still enter the net limit as a positive number (Alpaca uses the absolute value)." : ""}`}Options trading is risky and is for learning only.</div>
         ${error ? html`<div class="error-banner">${error}</div>` : null}
-        <button class="btn btn-primary" disabled=${busy || !legs.length || stockBlocked} onClick=${submit}>${busy ? "提交中…" : `提交 ${def.label}`}</button>
-        <button class="btn btn-sm" onClick=${() => { setPriceTouched(false); setStrikes({}); }}>恢复默认行权价</button>
+        <button class="btn btn-primary" disabled=${busy || !legs.length || stockBlocked} onClick=${submit}>${busy ? "Submitting…" : `Submit ${def.label}`}</button>
+        <button class="btn btn-sm" onClick=${() => { setPriceTouched(false); setStrikes({}); }}>Reset default strikes</button>
       </div>
     </div>
   </div>`;
 }
 
 function PayoffChart({ data = [], spot, entry }) {
-  if (!data.length) return html`<div class="chart-empty" style="height:170px">暂无收益图</div>`;
+  if (!data.length) return html`<div class="chart-empty" style="height:170px">No payoff chart yet</div>`;
   const width = 600;
   const height = 180;
   const pad = 16;
@@ -324,15 +324,15 @@ function PayoffChart({ data = [], spot, entry }) {
   const y = (value) => pad + (1 - (value - minValue) / (maxValue - minValue || 1)) * (height - pad * 2);
   const path = data.map((point, index) => `${index ? "L" : "M"}${x(point.price).toFixed(1)},${y(point.value).toFixed(1)}`).join(" ");
   const zero = y(0);
-  return html`<svg viewBox=${`0 0 ${width} ${height}`} role="img" aria-label="到期收益图">
+  return html`<svg viewBox=${`0 0 ${width} ${height}`} role="img" aria-label="Payoff at expiration">
     <line x1=${pad} y1=${zero} x2=${width - pad} y2=${zero} stroke="var(--line-strong)" stroke-dasharray="4 4" />
     <line x1=${x(spot || minPrice)} y1=${pad} x2=${x(spot || minPrice)} y2=${height - pad} stroke="var(--line)" stroke-dasharray="3 3" />
     <path d=${path} fill="none" stroke="var(--brand)" stroke-width="2.2" />
     <circle cx=${x(spot || minPrice)} cy=${y(0)} r="3" fill="var(--brand)" />
     <text x=${pad} y=${height - 2} fill="var(--muted-2)" font-size="9">${fmt.price(minPrice)}</text>
     <text x=${width - pad} y=${height - 2} fill="var(--muted-2)" font-size="9" text-anchor="end">${fmt.price(maxPrice)}</text>
-    <text x=${x(spot || minPrice)} y=${pad - 4} fill="var(--muted)" font-size="9" text-anchor="middle">现价</text>
-    <text x=${width - pad} y=${pad + 8} fill="var(--muted-2)" font-size="9" text-anchor="end">限价 ${fmt.price(entry)}</text>
+    <text x=${x(spot || minPrice)} y=${pad - 4} fill="var(--muted)" font-size="9" text-anchor="middle">Spot</text>
+    <text x=${width - pad} y=${pad + 8} fill="var(--muted-2)" font-size="9" text-anchor="end">Limit ${fmt.price(entry)}</text>
   </svg>`;
 }
 
@@ -345,11 +345,11 @@ export function OptionPositions({ symbol }) {
   if (!positions.length) return null;
 
   async function closePosition(item) {
-    if (!confirm(`确定平掉 ${item.symbol} 的全部期权持仓吗？`)) return;
+    if (!confirm(`Close the entire ${item.symbol} option position?`)) return;
     setBusy(item.symbol);
     try {
       await api(`/api/stocks/${encodeURIComponent(symbol)}/options/positions/${encodeURIComponent(item.symbol)}`, { method: "DELETE" });
-      notify(`已提交平仓 ${item.symbol}`, "success");
+      notify(`Close submitted for ${item.symbol}`, "success");
       await refreshTrading({ silent: true });
     } catch (error) {
       notify(error.message, "error");
@@ -359,12 +359,12 @@ export function OptionPositions({ symbol }) {
   }
 
   async function optionAction(item, action) {
-    const label = action === "exercise" ? "行权" : "不执行";
-    if (!confirm(`确定对 ${item.symbol} 提交${label}指令吗？`)) return;
+    const label = action === "exercise" ? "exercise" : "do-not-exercise";
+    if (!confirm(`Submit a ${label} instruction for ${item.symbol}?`)) return;
     setBusy(item.symbol);
     try {
       await api(`/api/stocks/${encodeURIComponent(symbol)}/options/positions/${encodeURIComponent(item.symbol)}/${action}`, { method: "POST" });
-      notify(`已提交${label}指令 ${item.symbol}`, "success");
+      notify(`${label} instruction submitted for ${item.symbol}`, "success");
       await refreshTrading({ silent: true });
     } catch (error) {
       notify(error.message, "error");
@@ -374,19 +374,19 @@ export function OptionPositions({ symbol }) {
   }
 
   return html`<div class="card card-pad">
-    <div class="row-between"><div><div class="card-title">期权持仓</div><div class="card-sub">${symbol} 的期权合约</div></div><${Badge} tone="blue">${positions.length}<//></div>
+    <div class="row-between"><div><div class="card-title">Option positions</div><div class="card-sub">Option contracts on ${symbol}</div></div><${Badge} tone="blue">${positions.length}<//></div>
     <div class="option-positions" style="margin-top:8px">
       ${positions.map((item) => html`<div class="option-position-row">
         <div><b>${optionRoot(item.symbol)}</b><div class="text-xs text-muted">${item.symbol}</div></div>
-        <div><span class="text-xs text-muted">数量</span><b>${fmt.num(item.qty, 4)}</b></div>
-        <div><span class="text-xs text-muted">成本</span><b>${fmt.price(item.avg_entry_price)}</b></div>
-        <div><span class="text-xs text-muted">现价</span><b>${fmt.price(item.current_price)}</b></div>
-        <div><span class="text-xs text-muted">市值</span><b>${fmt.money(item.market_value)}</b></div>
-        <div><span class="text-xs text-muted">浮动盈亏</span><b class=${toneClass(item.unrealized_pl)}>${fmt.moneySigned(item.unrealized_pl)}</b></div>
+        <div><span class="text-xs text-muted">Quantity</span><b>${fmt.num(item.qty, 4)}</b></div>
+        <div><span class="text-xs text-muted">Cost</span><b>${fmt.price(item.avg_entry_price)}</b></div>
+        <div><span class="text-xs text-muted">Last</span><b>${fmt.price(item.current_price)}</b></div>
+        <div><span class="text-xs text-muted">Market value</span><b>${fmt.money(item.market_value)}</b></div>
+        <div><span class="text-xs text-muted">Unrealized P&L</span><b class=${toneClass(item.unrealized_pl)}>${fmt.moneySigned(item.unrealized_pl)}</b></div>
         <div class="watch-actions">
-          <button class="btn btn-sm" disabled=${busy === item.symbol} onClick=${() => optionAction(item, "exercise")}>行权</button>
-          <button class="btn btn-sm" disabled=${busy === item.symbol} onClick=${() => optionAction(item, "do-not-exercise")}>不执行</button>
-          <button class="btn btn-sm btn-danger" disabled=${busy === item.symbol} onClick=${() => closePosition(item)}>${busy === item.symbol ? "…" : "平仓"}</button>
+          <button class="btn btn-sm" disabled=${busy === item.symbol} onClick=${() => optionAction(item, "exercise")}>Exercise</button>
+          <button class="btn btn-sm" disabled=${busy === item.symbol} onClick=${() => optionAction(item, "do-not-exercise")}>Do not exercise</button>
+          <button class="btn btn-sm btn-danger" disabled=${busy === item.symbol} onClick=${() => closePosition(item)}>${busy === item.symbol ? "…" : "Close"}</button>
         </div>
       </div>`)}
     </div>

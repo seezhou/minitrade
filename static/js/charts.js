@@ -233,7 +233,7 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
     if (chartType === "area") {
       const rising = data[data.length - 1].close >= data[0].close;
       series.push({
-        name: "价格",
+        name: "Price",
         type: "line",
         data: data.map((bar) => bar.close),
         xAxisIndex: 0,
@@ -251,7 +251,7 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
       });
     } else {
       series.push({
-        name: "K 线",
+        name: "Candles",
         type: "candlestick",
         data: closed,
         xAxisIndex: 0,
@@ -289,9 +289,9 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
 
     if (indicators.boll) {
       const bollSpecs = [
-        ["BOLL 上轨", derived.boll.upper, c.muted, [4, 3]],
-        ["BOLL 中轨", derived.boll.mid, c.line, null],
-        ["BOLL 下轨", derived.boll.lower, c.muted, [4, 3]],
+        ["BOLL upper", derived.boll.upper, c.muted, [4, 3]],
+        ["BOLL middle", derived.boll.mid, c.line, null],
+        ["BOLL lower", derived.boll.lower, c.muted, [4, 3]],
       ];
       for (const [name, values, color, dash] of bollSpecs) {
         series.push({
@@ -309,7 +309,7 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
     }
 
     series.push({
-      name: "成交量",
+      name: "Volume",
       type: "bar",
       xAxisIndex: 1,
       yAxisIndex: 1,
@@ -378,7 +378,7 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
         {
           xAxis: labels[entry.start],
           itemStyle: { color: entry.session === "premarket" ? "rgba(148,163,184,0.10)" : "rgba(100,116,139,0.14)" },
-          label: { show: true, color: c.muted, fontSize: 9, position: "insideTop", formatter: entry.session === "premarket" ? "盘前" : "盘后" },
+          label: { show: true, color: c.muted, fontSize: 9, position: "insideTop", formatter: entry.session === "premarket" ? "Pre-market" : "After hours" },
         },
         { xAxis: labels[entry.end] },
       ]);
@@ -391,7 +391,7 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
       series[0].markLine = {
         silent: true,
         symbol: "none",
-        label: { show: true, position: "insideEndTop", formatter: `昨收 ${fmt.price(previousClose)}`, color: c.muted, fontSize: 9 },
+        label: { show: true, position: "insideEndTop", formatter: `Prev close ${fmt.price(previousClose)}`, color: c.muted, fontSize: 9 },
         lineStyle: { color: c.muted, type: "dashed", width: 1 },
         data: [{ yAxis: Number(previousClose) }],
       };
@@ -405,11 +405,11 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
       const rows = [
         `<div style="font-weight:700;margin-bottom:5px">${tooltipHeader(range, bar)}</div>`,
         `<div style="display:grid;grid-template-columns:auto auto;gap:2px 18px;font-size:11px">`,
-        `<span style="color:#94a3b8">开盘</span><span style="text-align:right">${fmt.price(bar.open)}</span>`,
-        `<span style="color:#94a3b8">最高</span><span style="text-align:right">${fmt.price(bar.high)}</span>`,
-        `<span style="color:#94a3b8">最低</span><span style="text-align:right">${fmt.price(bar.low)}</span>`,
-        `<span style="color:#94a3b8">收盘</span><span style="text-align:right">${fmt.price(bar.close)}</span>`,
-        `<span style="color:#94a3b8">成交量</span><span style="text-align:right">${fmt.compact(bar.volume)}</span>`,
+        `<span style="color:#94a3b8">Open</span><span style="text-align:right">${fmt.price(bar.open)}</span>`,
+        `<span style="color:#94a3b8">High</span><span style="text-align:right">${fmt.price(bar.high)}</span>`,
+        `<span style="color:#94a3b8">Low</span><span style="text-align:right">${fmt.price(bar.low)}</span>`,
+        `<span style="color:#94a3b8">Close</span><span style="text-align:right">${fmt.price(bar.close)}</span>`,
+        `<span style="color:#94a3b8">Volume</span><span style="text-align:right">${fmt.compact(bar.volume)}</span>`,
       ];
       if (derived.ma20[index] != null) rows.push(`<span style="color:#94a3b8">MA20</span><span style="text-align:right">${fmt.price(derived.ma20[index])}</span>`);
       if (derived.rsi[index] != null) rows.push(`<span style="color:#94a3b8">RSI</span><span style="text-align:right">${derived.rsi[index].toFixed(1)}</span>`);
@@ -448,8 +448,8 @@ export function PriceChart({ bars, range, displayFrom, previousClose, indicators
     };
   }, [bars, range, displayFrom, previousClose, indicators.ma, indicators.boll, indicators.rsi, indicators.macd, chartType, livePrice, liveTs, showSessions, theme], { preserveZoomKey: range });
 
-  if (!window.echarts) return html`<div class="chart-empty">图表组件加载失败，请刷新页面。</div>`;
-  if (!hasData) return html`<div class="chart-empty">暂无该时间范围的 K 线数据</div>`;
+  if (!window.echarts) return html`<div class="chart-empty">The chart component failed to load. Please refresh the page.</div>`;
+  if (!hasData) return html`<div class="chart-empty">No candle data for this time range</div>`;
   return html`<div class=${cls("chart-wrap", className)} ref=${containerRef} />`;
 }
 
@@ -498,8 +498,8 @@ export function EquityChart({ points = [], className = "" }) {
           const point = points[params[0].dataIndex];
           const delta = point.equity - base;
           return `<div style="font-weight:700;margin-bottom:4px">${fmt.localDateTime(point.time)}</div>
-            <div>账户权益：${fmt.money(point.equity, "USD", 2)}</div>
-            <div style="color:${delta >= 0 ? "#34d399" : "#fb7185"}">区间变化：${fmt.moneySigned(delta)}（${fmt.pct(point.equity / base - 1)}）</div>`;
+            <div>Account equity: ${fmt.money(point.equity, "USD", 2)}</div>
+            <div style="color:${delta >= 0 ? "#34d399" : "#fb7185"}">Change over the range: ${fmt.moneySigned(delta)} (${fmt.pct(point.equity / base - 1)})</div>`;
         },
       },
       series: [{
@@ -525,11 +525,11 @@ export function EquityChart({ points = [], className = "" }) {
     };
   }, [points, theme]);
 
-  if (!points.length) return html`<div class="chart-empty">还没有足够的账户历史</div>`;
+  if (!points.length) return html`<div class="chart-empty">Not enough account history yet</div>`;
   return html`<div class=${cls("equity-wrap", className)} ref=${containerRef} />`;
 }
 
-export function AllocationChart({ items = [], total = 0, label = "持仓市值" }) {
+export function AllocationChart({ items = [], total = 0, label = "Position value" }) {
   const [theme] = useTheme();
   const c = chartColors(theme);
   const containerRef = useEChart(() => {
@@ -540,7 +540,7 @@ export function AllocationChart({ items = [], total = 0, label = "持仓市值" 
         trigger: "item",
         backgroundColor: c.tooltipBg, borderWidth: 0, padding: [8, 10],
         textStyle: { color: c.tooltipText, fontSize: 11 },
-        formatter: (params) => `${params.name}<br/>${fmt.money(params.value)}（${fmt.pctPlain(params.percent / 100)}）`,
+        formatter: (params) => `${params.name}<br/>${fmt.money(params.value)} (${fmt.pctPlain(params.percent / 100)})`,
       },
       title: {
         text: fmt.money(total, "USD", 0),
@@ -561,7 +561,7 @@ export function AllocationChart({ items = [], total = 0, label = "持仓市值" 
       }],
     };
   }, [items, total, label, theme]);
-  if (!items.length) return html`<div class="chart-empty">暂无持仓</div>`;
+  if (!items.length) return html`<div class="chart-empty">No positions yet</div>`;
   return html`<div class=${cls("allocation-wrap")} ref=${containerRef} />`;
 }
 
@@ -573,7 +573,7 @@ export function CompareChart({ compare, sessions = 252, className = "" }) {
     const start = Math.max(0, compare.dates.length - sessions);
     const dates = compare.dates.slice(start);
     const series = [
-      ["本股", compare.stock.slice(start), c.accent],
+      ["This stock", compare.stock.slice(start), c.accent],
       ["SPY", compare.spy.slice(start), c.blue],
       ["QQQ", compare.qqq.slice(start), c.purple],
     ];
@@ -606,12 +606,12 @@ export function CompareChart({ compare, sessions = 252, className = "" }) {
       },
       series: series.map(([name, data, color]) => ({
         name, type: "line", data, showSymbol: false, smooth: 0.15,
-        lineStyle: { width: name === "本股" ? 2 : 1.2, color, opacity: name === "本股" ? 1 : 0.75 },
+        lineStyle: { width: name === "This stock" ? 2 : 1.2, color, opacity: name === "This stock" ? 1 : 0.75 },
         itemStyle: { color },
       })),
     };
   }, [compare, sessions, theme]);
-  if (!compare?.dates?.length) return html`<div class="chart-empty">暂无对比数据</div>`;
+  if (!compare?.dates?.length) return html`<div class="chart-empty">No comparison data</div>`;
   return html`<div class=${cls("chart-wrap short", className)} ref=${containerRef} />`;
 }
 
@@ -643,16 +643,16 @@ export function IVSmileChart({ calls = [], puts = [], spot, className = "" }) {
         trigger: "axis",
         backgroundColor: c.tooltipBg, borderWidth: 0, padding: [8, 10],
         textStyle: { color: c.tooltipText, fontSize: 11 },
-        formatter: (params) => `<div style="font-weight:700;margin-bottom:4px">行权价 $${Number(params[0].axisValue).toFixed(2)}</div>${params.map((item) => `<div style="color:${item.color}">${item.seriesName} IV ${Number(item.value[1]).toFixed(1)}%</div>`).join("")}`,
+        formatter: (params) => `<div style="font-weight:700;margin-bottom:4px">Strike $${Number(params[0].axisValue).toFixed(2)}</div>${params.map((item) => `<div style="color:${item.color}">${item.seriesName} IV ${Number(item.value[1]).toFixed(1)}%</div>`).join("")}`,
       },
       series: [
-        { name: "看涨", type: "line", data: callsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.up, width: 1.5 }, itemStyle: { color: c.up } },
-        { name: "看跌", type: "line", data: putsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.down, width: 1.5 }, itemStyle: { color: c.down } },
+        { name: "Calls", type: "line", data: callsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.up, width: 1.5 }, itemStyle: { color: c.up } },
+        { name: "Puts", type: "line", data: putsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.down, width: 1.5 }, itemStyle: { color: c.down } },
       ],
       ...(spot ? {
         series: [
-          { name: "看涨", type: "line", data: callsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.up, width: 1.5 }, itemStyle: { color: c.up }, markLine: { silent: true, symbol: "none", label: { formatter: `现价 $${spot.toFixed(2)}`, fontSize: 9, color: c.muted }, lineStyle: { color: c.muted, type: "dashed" }, data: [{ xAxis: spot }] } },
-          { name: "看跌", type: "line", data: putsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.down, width: 1.5 }, itemStyle: { color: c.down } },
+          { name: "Calls", type: "line", data: callsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.up, width: 1.5 }, itemStyle: { color: c.up }, markLine: { silent: true, symbol: "none", label: { formatter: `Spot $${spot.toFixed(2)}`, fontSize: 9, color: c.muted }, lineStyle: { color: c.muted, type: "dashed" }, data: [{ xAxis: spot }] } },
+          { name: "Puts", type: "line", data: putsData, showSymbol: true, symbolSize: 4, lineStyle: { color: c.down, width: 1.5 }, itemStyle: { color: c.down } },
         ],
       } : {}),
     };
@@ -695,8 +695,8 @@ export function OptionTermChart({ points = [], className = "" }) {
           const point = clean[params?.[0]?.dataIndex];
           if (!point) return "";
           return `<div style="font-weight:700;margin-bottom:4px">${point.expiration}</div>
-            <div>ATM IV：${(Number(point.atm_iv) * 100).toFixed(1)}%</div>
-            <div style="color:#94a3b8">剩余 ${point.dte} 天</div>`;
+            <div>ATM IV: ${(Number(point.atm_iv) * 100).toFixed(1)}%</div>
+            <div style="color:#94a3b8">${point.dte} days left</div>`;
         },
       },
       series: [{
@@ -713,7 +713,7 @@ export function OptionTermChart({ points = [], className = "" }) {
     };
   }, [points, theme]);
 
-  if (!clean.length) return html`<div class="chart-empty">暂无 IV Term 数据</div>`;
+  if (!clean.length) return html`<div class="chart-empty">No IV term data</div>`;
   return html`<div class=${cls("chart-wrap short", className)} ref=${containerRef} />`;
 }
 
@@ -784,6 +784,6 @@ export function OptionHistoryChart({ contracts = [], className = "" }) {
     };
   }, [contracts, theme]);
 
-  if (!usable.length) return html`<div class="chart-empty">暂无合约日线数据</div>`;
+  if (!usable.length) return html`<div class="chart-empty">No contract daily data</div>`;
   return html`<div class=${cls("chart-wrap short", className)} ref=${containerRef} />`;
 }

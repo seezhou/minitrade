@@ -90,7 +90,7 @@ def update_account_config(payload: AccountConfigInput) -> dict:
         elif key == "max_margin_multiplier":
             body[key] = str(int(value))
     if not body:
-        raise HTTPException(status_code=422, detail="没有提供需要修改的配置字段。")
+        raise HTTPException(status_code=422, detail="No configuration fields to update were provided.")
     try:
         raw = trading_send("PATCH", "/v2/account/configurations", body)
     except UpstreamError as exc:
@@ -110,7 +110,7 @@ def portfolio_history(period: str = Query("1M")) -> dict:
         "ALL": ("all", "1D"),
     }
     if key not in settings:
-        raise HTTPException(status_code=422, detail="不支持的时间区间。")
+        raise HTTPException(status_code=422, detail="Unsupported time period.")
     alpaca_period, timeframe = settings[key]
 
     def load() -> dict:
@@ -175,7 +175,7 @@ def positions() -> list[dict]:
 def close_position(symbol: str, percentage: float | None = Query(None, gt=0, le=100)) -> dict:
     symbol = symbol.upper()
     if not valid_symbol(symbol):
-        raise HTTPException(status_code=422, detail="无效的股票代码。")
+        raise HTTPException(status_code=422, detail="Invalid stock symbol.")
     try:
         raw = trading_send("DELETE", f"/v2/positions/{symbol}" + (f"?percentage={percentage}" if percentage else ""))
         return normalize_order(raw) if isinstance(raw, dict) and raw.get("id") else {"closed": True, "symbol": symbol}
@@ -235,12 +235,12 @@ def order_detail(order_id: str) -> dict:
 @router.get("/orders/by-client-id/{client_order_id}")
 def order_by_client_id(client_order_id: str) -> dict:
     if not 1 <= len(client_order_id) <= 48:
-        raise HTTPException(status_code=422, detail="client order id 长度应为 1–48 个字符。")
+        raise HTTPException(status_code=422, detail="client order id must be 1–48 characters long.")
     try:
         raw = trading_get("/v2/orders:by_client_order_id", {"client_order_id": client_order_id})
     except UpstreamError as exc:
         if exc.status == 404:
-            raise HTTPException(status_code=404, detail=f"没有找到 client order id 为 {client_order_id} 的订单。") from None
+            raise HTTPException(status_code=404, detail=f"No order was found with client order id {client_order_id}.") from None
         raise _handle_error(exc) from None
     normalized = normalize_order(raw)
     normalized["is_open"] = normalized["status"] in OPEN_STATUSES
@@ -270,59 +270,59 @@ class OrderInput(BaseModel):
 def _validate_order(payload: OrderInput) -> str:
     symbol = payload.symbol.strip().upper()
     if not valid_symbol(symbol):
-        raise HTTPException(status_code=422, detail="请输入有效的股票代码。")
+        raise HTTPException(status_code=422, detail="Please enter a valid stock symbol.")
     if (payload.qty is None) == (payload.notional is None):
-        raise HTTPException(status_code=422, detail="数量（股数）和金额必须且只能填写一个。")
+        raise HTTPException(status_code=422, detail="Provide exactly one of quantity (shares) or notional.")
 
     if payload.qty is not None:
         fractional = not float(payload.qty).is_integer()
         if fractional and (payload.order_type != "market" or payload.time_in_force != "day" or payload.extended_hours):
-            raise HTTPException(status_code=422, detail="碎股只能用于市价单、DAY 有效期，且不支持延长时段。")
+            raise HTTPException(status_code=422, detail="Fractional shares are only supported for market orders with DAY time in force, and not during extended hours.")
         if fractional and payload.order_class != "simple":
-            raise HTTPException(status_code=422, detail="碎股不支持括号 / OCO / OTO 订单。")
+            raise HTTPException(status_code=422, detail="Fractional shares are not supported for bracket / OCO / OTO orders.")
 
     if payload.notional is not None:
         if payload.order_type != "market" or payload.order_class != "simple":
-            raise HTTPException(status_code=422, detail="按金额下单只支持简单的市价单。")
+            raise HTTPException(status_code=422, detail="Notional orders only support simple market orders.")
         if payload.side == "sell":
-            raise HTTPException(status_code=422, detail="卖出请使用股数，而不是金额。")
+            raise HTTPException(status_code=422, detail="Use a share quantity for sell orders, not a notional amount.")
 
     if payload.order_type == "limit" and payload.limit_price is None:
-        raise HTTPException(status_code=422, detail="限价单需要填写限价。")
+        raise HTTPException(status_code=422, detail="A limit order requires a limit price.")
     if payload.order_type in ("stop", "stop_limit") and payload.stop_price is None:
-        raise HTTPException(status_code=422, detail="止损单需要填写触发价。")
+        raise HTTPException(status_code=422, detail="A stop order requires a stop price.")
     if payload.order_type == "stop_limit" and payload.limit_price is None:
-        raise HTTPException(status_code=422, detail="止损限价单需要同时填写触发价和限价。")
+        raise HTTPException(status_code=422, detail="A stop-limit order requires both a stop price and a limit price.")
     if payload.order_type == "trailing_stop" and (payload.trail_price is None) == (payload.trail_percent is None):
-        raise HTTPException(status_code=422, detail="追踪止损需要填写固定追踪额或追踪百分比，二者只能选一个。")
+        raise HTTPException(status_code=422, detail="A trailing stop requires either a trail price or a trail percent, but not both.")
     if payload.order_type == "market" and (payload.limit_price or payload.stop_price):
-        raise HTTPException(status_code=422, detail="市价单不应包含限价或触发价。")
+        raise HTTPException(status_code=422, detail="A market order must not include a limit price or stop price.")
     if payload.extended_hours:
         if payload.order_type != "limit" or payload.time_in_force != "day":
-            raise HTTPException(status_code=422, detail="延长时段只支持限价单 + DAY 有效期。")
+            raise HTTPException(status_code=422, detail="Extended hours only support limit orders with DAY time in force.")
         if payload.qty is None or not float(payload.qty).is_integer():
-            raise HTTPException(status_code=422, detail="延长时段订单需要整数股。")
+            raise HTTPException(status_code=422, detail="Extended-hours orders require whole shares.")
         if payload.order_class != "simple":
-            raise HTTPException(status_code=422, detail="延长时段不支持括号 / OCO / OTO 订单。")
+            raise HTTPException(status_code=422, detail="Extended hours do not support bracket / OCO / OTO orders.")
     if payload.order_class in ("oco", "oto") and payload.order_type not in ("market", "limit"):
         # Alpaca's OCO/OTO exit legs are unambiguous only for market/limit entry orders.
-        raise HTTPException(status_code=422, detail="OCO / OTO 的主单只支持市价或限价。")
+        raise HTTPException(status_code=422, detail="The parent order of an OCO / OTO must be a market or limit order.")
     if payload.order_class in ("bracket", "oco"):
         if payload.take_profit is None or payload.stop_loss is None:
-            raise HTTPException(status_code=422, detail="括号订单需要同时设置止盈价和止损价。")
+            raise HTTPException(status_code=422, detail="Bracket / OCO orders require both a take-profit price and a stop-loss price.")
         if payload.qty is None:
-            raise HTTPException(status_code=422, detail="括号订单需要填写股数。")
+            raise HTTPException(status_code=422, detail="Bracket / OCO orders require a share quantity.")
         if payload.order_class == "bracket" and payload.side != "buy":
-            raise HTTPException(status_code=422, detail="目前只支持买入方向的括号订单。")
+            raise HTTPException(status_code=422, detail="Only buy-side bracket orders are supported for now.")
     if payload.order_class == "oto":
         if payload.take_profit is None and payload.stop_loss is None:
-            raise HTTPException(status_code=422, detail="OTO 订单至少需要一个止盈或止损出口。")
+            raise HTTPException(status_code=422, detail="An OTO order needs at least one take-profit or stop-loss exit.")
         if payload.qty is None:
-            raise HTTPException(status_code=422, detail="OTO 订单需要填写股数。")
+            raise HTTPException(status_code=422, detail="An OTO order requires a share quantity.")
     if payload.order_class == "simple" and (payload.take_profit is not None or payload.stop_loss is not None or payload.stop_loss_limit is not None):
-        raise HTTPException(status_code=422, detail="普通订单不支持止盈/止损，请选择括号单、OCO 或 OTO。")
+        raise HTTPException(status_code=422, detail="Simple orders do not support take-profit / stop-loss. Use a bracket, OCO or OTO order.")
     if payload.client_order_id is not None and not payload.client_order_id.strip():
-        raise HTTPException(status_code=422, detail="client order id 不能只包含空白字符。")
+        raise HTTPException(status_code=422, detail="client order id cannot contain only whitespace.")
     return symbol
 
 
@@ -343,7 +343,7 @@ def _check_sell(symbol: str, payload: OrderInput) -> None:
     except UpstreamError:
         return
     if payload.qty > max(0.0, held - reserved):
-        raise HTTPException(status_code=422, detail=f"可卖数量不足：当前可卖约 {max(0.0, held - reserved):g} 股（已扣除挂单）。如需做空，请勾选允许做空。")
+        raise HTTPException(status_code=422, detail=f"Not enough shares to sell: about {max(0.0, held - reserved):g} shares available (open orders already deducted). Enable short selling if you want to go short.")
 
 
 @router.post("/orders", status_code=201)
@@ -409,7 +409,7 @@ def replace_order(order_id: str, payload: OrderPatch) -> dict:
     if payload.time_in_force is not None:
         body["time_in_force"] = payload.time_in_force
     if not body:
-        raise HTTPException(status_code=422, detail="没有提供需要修改的字段。")
+        raise HTTPException(status_code=422, detail="No fields to update were provided.")
     try:
         return normalize_order(trading_send("PATCH", f"/v2/orders/{order_id}", body))
     except UpstreamError as exc:
@@ -490,7 +490,7 @@ def _parse_stamp(value: str | None) -> datetime | None:
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
-        raise HTTPException(status_code=422, detail="日期格式应为 YYYY-MM-DD 或 ISO 时间。") from None
+        raise HTTPException(status_code=422, detail="Date must be in YYYY-MM-DD or ISO datetime format.") from None
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed
@@ -551,7 +551,7 @@ def _derive_realized(fills: list[dict]) -> tuple[list[dict], float, bool, list[s
             total += realized
             known = True
         else:
-            warnings.append(f"{state['symbol']} 在窗口内缺少对应的买入成本，已实现盈亏记为 null。")
+            warnings.append(f"{state['symbol']} has no matching buy cost inside the window, so realized P&L is recorded as null.")
         symbols.append({
             "symbol": state["symbol"],
             "realized_pl": realized,
@@ -559,7 +559,7 @@ def _derive_realized(fills: list[dict]) -> tuple[list[dict], float, bool, list[s
             "sell_qty": round(state["sell_qty"], 4),
             "open_qty": round(state["qty"], 4),
             "fills": state["fills"],
-            "reason": "缺少建仓成本（活动窗口内没有对应买入）" if state["unknown"] else None,
+            "reason": "Missing entry cost (no matching buy inside the active window)" if state["unknown"] else None,
         })
     symbols.sort(key=lambda row: (row["realized_pl"] is None, -(row["realized_pl"] or 0)))
     return symbols, total, known, warnings
@@ -580,7 +580,7 @@ def account_realized_pnl(
     end = _parse_stamp(until) or datetime.now(timezone.utc)
     start = _parse_stamp(after) or (end - timedelta(days=days))
     if start >= end:
-        raise HTTPException(status_code=422, detail="开始时间必须早于结束时间。")
+        raise HTTPException(status_code=422, detail="Start time must be earlier than end time.")
 
     def load() -> dict:
         def fetch(after_dt: datetime, until_dt: datetime) -> list[dict]:
@@ -632,7 +632,7 @@ def account_realized_pnl(
                 "truncated": truncated,
             },
             "partial": truncated,
-            "note": "根据账户活动 FILL 的平均成本法估算，不含手续费与税费；窗口外的建仓成本无法还原，因此可能有 null。",
+            "note": "Estimated with average-cost accounting from account FILL activities, excluding fees and taxes; entry costs from outside the window cannot be reconstructed, so some values may be null.",
             "symbols": symbols,
             "total_realized_pl": round(total, 2) if known else (0.0 if not symbols else None),
             "dividend_income": round(dividends, 2),
@@ -657,7 +657,7 @@ def _normalize_watchlist(raw: dict) -> dict:
     symbols = [asset.get("symbol") for asset in assets if asset.get("symbol")]
     return {
         "id": raw.get("id"),
-        "name": raw.get("name") or "未命名列表",
+        "name": raw.get("name") or "Untitled list",
         "account_id": raw.get("account_id"),
         "created_at": iso(raw.get("created_at")),
         "updated_at": iso(raw.get("updated_at")),
@@ -748,7 +748,7 @@ def delete_watchlist(watchlist_id: str) -> dict:
 def add_watchlist_symbol(watchlist_id: str, payload: WatchlistSymbol) -> dict:
     symbol = payload.symbol.strip().upper()
     if not valid_symbol(symbol):
-        raise HTTPException(status_code=422, detail="无效的股票代码。")
+        raise HTTPException(status_code=422, detail="Invalid stock symbol.")
     try:
         trading_send("POST", f"/v2/watchlists/{watchlist_id}", {"symbol": symbol})
         cache.invalidate("watchlists")

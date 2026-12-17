@@ -28,8 +28,8 @@ CRYPTO_SYMBOLS = [
     "AAVE/USD",
 ]
 CRYPTO_NAMES = {
-    "BTC/USD": "比特币",
-    "ETH/USD": "以太坊",
+    "BTC/USD": "Bitcoin",
+    "ETH/USD": "Ethereum",
     "SOL/USD": "Solana",
     "AVAX/USD": "Avalanche",
     "DOGE/USD": "Dogecoin",
@@ -55,7 +55,7 @@ RANGES = {
 def _crypto_or_422(symbol: str) -> str:
     value = (symbol or "").strip().upper()
     if value not in CRYPTO_SYMBOLS:
-        raise HTTPException(status_code=422, detail="暂不支持这个加密交易对。")
+        raise HTTPException(status_code=422, detail="This crypto pair is not supported yet.")
     return value
 
 
@@ -147,7 +147,7 @@ def crypto_snapshot(symbol: str = Query(..., min_length=3, max_length=20)) -> di
         raw = data_get("/v1beta3/crypto/us/snapshots", {"symbols": symbol})
         item = (raw.get("snapshots") or {}).get(symbol)
         if not item:
-            raise HTTPException(status_code=404, detail="没有找到这个交易对的快照。")
+            raise HTTPException(status_code=404, detail="No snapshot was found for this trading pair.")
         return _snapshot_row(symbol, item)
 
     try:
@@ -164,7 +164,7 @@ def crypto_bars(
     symbol = _crypto_or_422(symbol)
     key = range.upper()
     if key not in RANGES:
-        raise HTTPException(status_code=422, detail="不支持的加密时间区间。")
+        raise HTTPException(status_code=422, detail="Unsupported crypto time range.")
     timeframe, days = RANGES[key]
     start = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat().replace("+00:00", "Z")
 
@@ -205,24 +205,24 @@ class CryptoOrderInput(BaseModel):
 def create_crypto_order(payload: CryptoOrderInput) -> dict:
     symbol = _crypto_or_422(payload.symbol)
     if (payload.qty is None) == (payload.notional is None):
-        raise HTTPException(status_code=422, detail="数量和金额只能填写一个。")
+        raise HTTPException(status_code=422, detail="Provide either quantity or notional, not both.")
     if payload.order_type in ("limit", "stop_limit") and payload.limit_price is None:
-        raise HTTPException(status_code=422, detail="限价单需要填写限价。")
+        raise HTTPException(status_code=422, detail="A limit order requires a limit price.")
     if payload.order_type == "stop_limit" and payload.stop_price is None:
-        raise HTTPException(status_code=422, detail="止损限价单需要填写触发价。")
+        raise HTTPException(status_code=422, detail="A stop-limit order requires a stop price.")
     if payload.order_type == "market" and (payload.limit_price or payload.stop_price):
-        raise HTTPException(status_code=422, detail="市价单不应包含限价或触发价。")
+        raise HTTPException(status_code=422, detail="A market order must not include a limit price or stop price.")
     if payload.notional is not None and payload.notional <= 10:
-        raise HTTPException(status_code=422, detail="加密订单最低金额需高于 $10。")
+        raise HTTPException(status_code=422, detail="Crypto orders must be worth more than $10.")
     if payload.qty is not None and payload.limit_price is not None and payload.qty * payload.limit_price <= 10:
-        raise HTTPException(status_code=422, detail="加密订单最低金额需高于 $10（数量 × 限价）。")
+        raise HTTPException(status_code=422, detail="Crypto orders must be worth more than $10 (quantity × limit price).")
     if payload.qty is not None and payload.limit_price is None:
         try:
             market_price = crypto_snapshot(symbol).get("price")
         except Exception:
             market_price = None
         if market_price and payload.qty * market_price <= 10:
-            raise HTTPException(status_code=422, detail="加密订单最低金额需高于 $10（按最新价估算）。")
+            raise HTTPException(status_code=422, detail="Crypto orders must be worth more than $10 (estimated at the latest price).")
 
     body: dict = {
         "symbol": symbol,

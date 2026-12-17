@@ -136,7 +136,7 @@ def compute_analysis(symbol: str, daily: list[dict], spy: list[dict], qqq: list[
         elif latest_price != values[-1]:
             values.append(latest_price)
     if len(values) < 30:
-        return {"ready": False, "reason": "历史日线不足，暂时无法计算分析指标。"}
+        return {"ready": False, "reason": "Not enough historical daily bars to compute the analysis metrics yet."}
 
     price = latest_price or values[-1]
     windows = {"1W": 5, "1M": 21, "3M": 63, "6M": 126, "1Y": 252}
@@ -186,33 +186,33 @@ def compute_analysis(symbol: str, daily: list[dict], spy: list[dict], qqq: list[
 
     signals = []
     if sma20 and sma50:
-        signals.append(signal("均线结构", "positive" if sma20 > sma50 else "negative",
-                              "20 日均线高于 50 日均线，短期趋势偏强。" if sma20 > sma50 else "20 日均线低于 50 日均线，短期趋势偏弱。"))
+        signals.append(signal("Moving average structure", "positive" if sma20 > sma50 else "negative",
+                              "The 20-day SMA is above the 50-day SMA, so the short-term trend is strong." if sma20 > sma50 else "The 20-day SMA is below the 50-day SMA, so the short-term trend is weak."))
     if sma50 and sma200:
         golden = sma50 > sma200
-        signals.append(signal("长期趋势", "positive" if golden else "negative",
-                              "50 日均线在 200 日均线上方（金叉结构）。" if golden else "50 日均线在 200 日均线下方（死叉结构）。"))
+        signals.append(signal("Long-term trend", "positive" if golden else "negative",
+                              "The 50-day SMA is above the 200-day SMA (golden cross structure)." if golden else "The 50-day SMA is below the 200-day SMA (death cross structure)."))
     if rsi14 is not None:
         if rsi14 >= 70:
-            tone, note = "negative", "RSI 高于 70，处于超买区间，注意回调风险。"
+            tone, note = "negative", "RSI is above 70, in overbought territory; watch for a pullback."
         elif rsi14 <= 30:
-            tone, note = "positive", "RSI 低于 30，处于超卖区间，可能出现反弹。"
+            tone, note = "positive", "RSI is below 30, in oversold territory; a rebound is possible."
         elif rsi14 >= 50:
-            tone, note = "positive", "RSI 位于 50 上方，动量偏多。"
+            tone, note = "positive", "RSI is above 50, momentum is bullish."
         else:
-            tone, note = "negative", "RSI 位于 50 下方，动量偏空。"
+            tone, note = "negative", "RSI is below 50, momentum is bearish."
         signals.append(signal("RSI(14)", tone, note, f"{rsi14:.1f}"))
     if macd_hist:
         signals.append(signal("MACD", "positive" if macd_hist > 0 else "negative",
-                              "MACD 柱状值为正，动能偏多。" if macd_hist > 0 else "MACD 柱状值为负，动能偏空。", f"{macd_hist:.3f}"))
+                              "The MACD histogram is positive, so momentum is bullish." if macd_hist > 0 else "The MACD histogram is negative, so momentum is bearish.", f"{macd_hist:.3f}"))
     if avg_volume_20 and volumes:
         ratio = volumes[-1] / avg_volume_20 if avg_volume_20 else None
         if ratio:
-            signals.append(signal("成交量", "positive" if ratio > 1.2 else "neutral",
-                                  f"今日成交量是 20 日均量的 {ratio:.2f} 倍。", f"{ratio:.2f}x"))
+            signals.append(signal("Volume", "positive" if ratio > 1.2 else "neutral",
+                                  f"Today's volume is {ratio:.2f}x the 20-day average.", f"{ratio:.2f}x"))
     if range_position is not None:
-        signals.append(signal("52 周位置", "positive" if range_position > 0.7 else "negative" if range_position < 0.3 else "neutral",
-                              f"当前价格位于 52 周区间的 {range_position * 100:.0f}% 位置。", f"{range_position * 100:.0f}%"))
+        signals.append(signal("52-week position", "positive" if range_position > 0.7 else "negative" if range_position < 0.3 else "neutral",
+                              f"The current price sits at {range_position * 100:.0f}% of the 52-week range.", f"{range_position * 100:.0f}%"))
 
     compare_dates = None
     compare = None

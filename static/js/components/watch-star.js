@@ -28,8 +28,8 @@ export function WatchStar({ symbol, size = 16, className = "" }) {
     type="button"
     class=${cls("btn btn-ghost btn-icon btn-sm watch-star", active && "active", className)}
     onClick=${toggle}
-    title=${active ? "从自选移除" : "加入自选"}
-    aria-label=${active ? "从自选移除" : "加入自选"}
+    title=${active ? "Remove from watchlist" : "Add to watchlist"}
+    aria-label=${active ? "Remove from watchlist" : "Add to watchlist"}
     disabled=${busy}
   ><${Icon} name="star" size=${size} /></button>`;
 }

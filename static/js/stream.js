@@ -11,7 +11,7 @@ class MarketStream {
     this.retry = 0;
     this.timer = null;
     this.syncTimer = null;
-    this.status = { state: "idle", message: "实时行情尚未连接", feed_label: "SIP 综合行情（约延迟 15 分钟）" };
+    this.status = { state: "idle", message: "The live market stream is not connected yet", feed_label: "SIP consolidated quotes (about 15 minutes delayed)" };
     this.listeners = { ticks: new Set(), trades: new Set(), status: new Set() };
     this.lastPayload = "";
     this.manualClose = false;
@@ -42,7 +42,7 @@ class MarketStream {
   connect() {
     clearTimeout(this.timer);
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    this.setStatus({ state: "connecting", message: "正在连接实时行情…" });
+    this.setStatus({ state: "connecting", message: "Connecting to the live feed…" });
     let socket;
     try {
       socket = new WebSocket(`${protocol}//${location.host}${WS_PATH}`);
@@ -73,12 +73,12 @@ class MarketStream {
       }
     };
     socket.onerror = () => {
-      this.setStatus({ state: "reconnecting", message: "行情连接异常，正在重连…" });
+      this.setStatus({ state: "reconnecting", message: "The feed connection failed, reconnecting…" });
     };
     socket.onclose = () => {
       this.ws = null;
       if (this.manualClose) return;
-      this.setStatus({ state: "reconnecting", message: "行情连接中断，正在重连…" });
+      this.setStatus({ state: "reconnecting", message: "The feed connection dropped, reconnecting…" });
       this.scheduleReconnect();
     };
   }
@@ -194,7 +194,7 @@ class OrderStream {
     this.ws = null;
     this.retry = 0;
     this.timer = null;
-    this.status = { state: "idle", message: "订单更新流尚未连接" };
+    this.status = { state: "idle", message: "The order update stream is not connected yet" };
     this.listeners = new Set();
     this.statusListeners = new Set();
   }
@@ -225,7 +225,7 @@ class OrderStream {
       return;
     }
     this.ws = socket;
-    socket.onopen = () => this.setStatus({ state: "connected", message: "订单更新流已连接" });
+    socket.onopen = () => this.setStatus({ state: "connected", message: "Order update stream connected" });
     socket.onmessage = (event) => {
       let message;
       try {
@@ -241,7 +241,7 @@ class OrderStream {
     };
     socket.onclose = () => {
       this.ws = null;
-      this.setStatus({ state: "reconnecting", message: "订单更新流中断，正在重连…" });
+      this.setStatus({ state: "reconnecting", message: "Order update stream interrupted, reconnecting…" });
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.ensure(), Math.min(15000, 1200 * 2 ** this.retry));
       this.retry += 1;
@@ -275,7 +275,7 @@ class CryptoStream {
     this.retry = 0;
     this.timer = null;
     this.syncTimer = null;
-    this.status = { state: "idle", message: "加密实时流尚未连接" };
+    this.status = { state: "idle", message: "The live crypto stream is not connected yet" };
     this.listeners = { ticks: new Set(), status: new Set() };
     this.lastPayload = "";
     this.manualClose = false;
@@ -328,12 +328,12 @@ class CryptoStream {
       else if (message.type === "crypto" && message.ticks) this.emit("ticks", message);
     };
     socket.onerror = () => {
-      this.setStatus({ state: "reconnecting", message: "加密行情连接异常，正在重连…" });
+      this.setStatus({ state: "reconnecting", message: "The crypto feed connection failed, reconnecting…" });
     };
     socket.onclose = () => {
       this.ws = null;
       if (this.manualClose) return;
-      this.setStatus({ state: "reconnecting", message: "加密行情连接中断，正在重连…" });
+      this.setStatus({ state: "reconnecting", message: "The crypto feed connection dropped, reconnecting…" });
       this.scheduleReconnect();
     };
   }
@@ -361,7 +361,7 @@ class CryptoStream {
           /* ignore */
         }
         this.ws = null;
-        this.setStatus({ state: "idle", message: "加密实时流已释放" });
+        this.setStatus({ state: "idle", message: "The live crypto stream was released" });
         return;
       }
       this.queueSync();

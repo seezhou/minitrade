@@ -103,10 +103,10 @@ export const fmt = {
   ago(ts) {
     if (!ts) return "—";
     const seconds = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000);
-    if (seconds < 60) return "刚刚";
-    if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)} 小时前`;
-    if (seconds < 86400 * 7) return `${Math.floor(seconds / 86400)} 天前`;
+    if (seconds < 60) return "just now";
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+    if (seconds < 86400 * 7) return `${Math.floor(seconds / 86400)} d ago`;
     return fmt.date(ts);
   },
 
@@ -116,9 +116,9 @@ export const fmt = {
     const hours = Math.floor(diff / 3600000);
     const minutes = Math.floor((diff % 3600000) / 60000);
     const seconds = Math.floor((diff % 60000) / 1000);
-    if (hours > 0) return `${hours} 小时 ${minutes} 分`;
-    if (minutes > 0) return `${minutes} 分 ${seconds} 秒`;
-    return `${seconds} 秒`;
+    if (hours > 0) return `${hours} h ${minutes} min`;
+    if (minutes > 0) return `${minutes} min ${seconds} s`;
+    return `${seconds} s`;
   },
 };
 
@@ -157,10 +157,10 @@ export function marketSession(ts) {
 }
 
 export const SESSION_LABEL = {
-  premarket: "盘前",
-  regular: "盘中",
-  afterhours: "盘后",
-  closed: "休市",
+  premarket: "Pre-market",
+  regular: "Regular hours",
+  afterhours: "After hours",
+  closed: "Closed",
 };
 
 export function dateShort(value) {

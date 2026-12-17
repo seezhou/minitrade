@@ -180,7 +180,7 @@ export function StatusDot({ status }) {
   return html`<span class=${cls("dot", dotClass)} />`;
 }
 
-export function RangeBar({ low, high, value, lowLabel, highLabel, left = "52 周低", right = "52 周高" }) {
+export function RangeBar({ low, high, value, lowLabel, highLabel, left = "52-week low", right = "52-week high" }) {
   const has = [low, high, value].every((item) => item != null && Number.isFinite(Number(item)));
   const position = has && Number(high) !== Number(low) ? clamp((Number(value) - Number(low)) / (Number(high) - Number(low)), 0, 1) : 0.5;
   return html`<div class="range-block">
@@ -193,7 +193,7 @@ export function RangeBar({ low, high, value, lowLabel, highLabel, left = "52 周
   </div>`;
 }
 
-export function Empty({ icon = "info", title = "暂无数据", description, action }) {
+export function Empty({ icon = "info", title = "No data", description, action }) {
   return html`<div class="empty">
     <div class="empty-icon"><${Icon} name=${icon} size=${21} /></div>
     <b>${title}</b>
@@ -207,7 +207,7 @@ export function ErrorBanner({ message, onRetry }) {
   return html`<div class="error-banner">
     <${Icon} name="alert" size=${15} />
     <span class="grow">${message}</span>
-    ${onRetry && html`<button class="btn btn-sm btn-ghost" onClick=${onRetry}>重试</button>`}
+    ${onRetry && html`<button class="btn btn-sm btn-ghost" onClick=${onRetry}>Retry</button>`}
   </div>`;
 }
 
@@ -218,7 +218,7 @@ export function Skeleton({ lines = 1, block = false }) {
   </div>`;
 }
 
-export function LoadingRow({ label = "加载中…" }) {
+export function LoadingRow({ label = "Loading…" }) {
   return html`<div class="loading-row"><span class="spinner" />${label}</div>`;
 }
 
@@ -237,7 +237,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
     <div class=${cls("modal", wide && "wide")} role="dialog" aria-modal="true" aria-label=${title}>
       <div class="modal-head">
         <div><h2>${title}</h2>${subtitle && html`<div class="card-sub" style="margin-top:5px">${subtitle}</div>`}</div>
-        <button class="btn btn-ghost btn-icon btn-sm" onClick=${onClose} aria-label="关闭"><${Icon} name="x" size=${16} /></button>
+        <button class="btn btn-ghost btn-icon btn-sm" onClick=${onClose} aria-label="Close"><${Icon} name="x" size=${16} /></button>
       </div>
       <div class="modal-body">${children}</div>
       ${footer && html`<div class="modal-body" style="padding-top:0">${footer}</div>`}
@@ -267,5 +267,5 @@ export function IconText({ icon, children }) {
 }
 
 export function Retry({ onClick }) {
-  return html`<button class="btn btn-sm" onClick=${onClick}><${Icon} name="refresh" size=${13} />刷新</button>`;
+  return html`<button class="btn btn-sm" onClick=${onClick}><${Icon} name="refresh" size=${13} />Refresh</button>`;
 }

@@ -18,7 +18,7 @@ MARKET_STREAM_URL = "wss://stream.data.alpaca.markets/v2/delayed_sip"
 TRADE_STREAM_URL = "wss://paper-api.alpaca.markets/stream"
 CRYPTO_STREAM_URL = "wss://stream.data.alpaca.markets/v1beta3/crypto/us"
 DATA_FEED = "delayed_sip"
-DATA_FEED_LABEL = "SIP 综合行情（约延迟 15 分钟）"
+DATA_FEED_LABEL = "SIP consolidated quotes (about 15 minutes delayed)"
 
 ET = ZoneInfo("America/New_York")
 
@@ -36,7 +36,7 @@ def credentials() -> tuple[str, str]:
     key = os.getenv("ALPACA_API_KEY", "").strip()
     secret = os.getenv("ALPACA_SECRET_KEY", "").strip()
     if not key or not secret:
-        raise CredentialsError("未配置 Alpaca 模拟账户密钥，请检查 .env。")
+        raise CredentialsError("Alpaca paper account credentials are not configured. Check .env.")
     return key, secret
 
 

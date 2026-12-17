@@ -90,7 +90,7 @@ function SearchPanel({ overview, watchlists }) {
   }
 
   return html`<div class="overlay" onMouseDown=${(event) => { if (event.target === event.currentTarget) closeSearch(); }}>
-    <div class="search-panel" role="dialog" aria-modal="true" aria-label="搜索股票">
+    <div class="search-panel" role="dialog" aria-modal="true" aria-label="Search stocks">
       <div class="search-bar">
         <${Icon} name="search" size=${19} className="muted" />
         <input
@@ -98,7 +98,7 @@ function SearchPanel({ overview, watchlists }) {
           value=${query}
           onInput=${(event) => setQuery(event.currentTarget.value)}
           onKeyDown=${onKeyDown}
-          placeholder="搜索股票代码或公司名称，例如 AAPL、特斯拉"
+          placeholder="Search by ticker or company name, for example AAPL or Tesla"
           autocomplete="off"
           spellcheck="false"
         />
@@ -109,20 +109,20 @@ function SearchPanel({ overview, watchlists }) {
       ${error && html`<div class="error-banner" style="margin:10px">${error}</div>`}
 
       ${!showResults ? html`
-        ${recent.length > 0 && html`<div class="search-section">最近查看</div>
+        ${recent.length > 0 && html`<div class="search-section">Recently viewed</div>
           <div class="search-recents">
             ${recent.map((symbol) => html`<button class="chip" onClick=${() => choose(symbol)}>${symbol}</button>`)}
           </div>`}
-        <div class="search-section">热门与自选</div>
+        <div class="search-section">Popular and watchlist</div>
         <div class="search-recents">
           ${trending.map((symbol) => html`<button class="chip" onClick=${() => choose(symbol)}>${symbol}</button>`)}
         </div>
         <div class="search-empty" style="padding-top:18px">
-          输入代码、公司名或关键词开始搜索。支持 <b>BRK.B</b>、<b>BF-B</b> 等代码。
+          Type a ticker, company name or keyword to start searching. Symbols such as <b>BRK.B</b> and <b>BF-B</b> are supported.
         </div>
       ` : html`
         <div class="search-list">
-          ${rows.length === 0 && !loading ? html`<div class="search-empty">没有找到匹配的股票，试试完整代码。</div>` : null}
+          ${rows.length === 0 && !loading ? html`<div class="search-empty">No matching stocks found. Try the full ticker.</div>` : null}
           ${rows.map((item, index) => html`<button
             class=${cls("search-row", index === selected && "selected")}
             onMouseEnter=${() => setSelected(index)}
@@ -131,8 +131,8 @@ function SearchPanel({ overview, watchlists }) {
             <${Logo} symbol=${item.symbol} />
             <span class="meta">
               <b>${item.symbol}</b>
-              <small>${item.name || "公司名称暂不可用"} · ${item.exchange || "—"}</small>
-              <small>${item.fractionable ? "支持碎股" : "整股"} · ${item.tradable ? "可交易" : "仅行情"}${item.has_options ? " · 有期权" : ""}</small>
+              <small>${item.name || "Company name unavailable"} · ${item.exchange || "—"}</small>
+              <small>${item.fractionable ? "Fractional shares" : "Whole shares"} · ${item.tradable ? "Tradable" : "Quotes only"}${item.has_options ? " · Options" : ""}</small>
             </span>
             <span class="quote">
               <b>${item.price != null ? fmt.price(item.price) : "—"}</b>
@@ -143,8 +143,8 @@ function SearchPanel({ overview, watchlists }) {
       `}
 
       <div class="card-sub" style="border-top:1px solid var(--line);padding:9px 16px;display:flex;gap:14px">
-        <span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span>
-        <span style="margin-left:auto">数据来自 Alpaca</span>
+        <span>↑↓ Select</span><span>Enter Open</span><span>Esc Close</span>
+        <span style="margin-left:auto">Data from Alpaca</span>
       </div>
     </div>
   </div>`;
@@ -153,7 +153,7 @@ function SearchPanel({ overview, watchlists }) {
 export function SearchButton() {
   return html`<button class="search-trigger" onClick=${openSearch}>
     <${Icon} name="search" size=${16} />
-    <span>搜索股票、代码或公司…</span>
+    <span>Search stocks, tickers or companies…</span>
     <kbd>/</kbd>
   </button>`;
 }

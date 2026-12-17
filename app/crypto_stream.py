@@ -61,7 +61,7 @@ class CryptoHub:
         self._status = {
             "type": "crypto_status",
             "state": "idle",
-            "message": "加密实时流尚未连接",
+            "message": "The live crypto stream is not connected yet",
         }
         self._upstream: _CryptoUpstream | None = None
         self._stopping = threading.Event()
@@ -279,7 +279,7 @@ class _CryptoUpstream(threading.Thread):
         while not self._stop_event.is_set():
             try:
                 key, secret = credentials()
-                self.hub.set_status("connecting", "正在连接加密实时行情…")
+                self.hub.set_status("connecting", "Connecting to the live crypto feed…")
                 with connect(
                     CRYPTO_STREAM_URL,
                     open_timeout=15,
@@ -289,9 +289,9 @@ class _CryptoUpstream(threading.Thread):
                 ) as ws:
                     self._send(ws, {"action": "auth", "key": key, "secret": secret})
                     if not success_message(json.loads(ws.recv(timeout=15))):
-                        raise RuntimeError("加密实时行情认证失败")
+                        raise RuntimeError("Live crypto feed authentication failed")
                     self._subscribed = set()
-                    self.hub.set_status("connected", "加密实时行情已连接")
+                    self.hub.set_status("connected", "Live crypto feed connected")
                     backoff = 1.0
                     last_sync = 0.0
                     while not self._stop_event.is_set():
@@ -319,12 +319,12 @@ class _CryptoUpstream(threading.Thread):
                                 self.hub.on_bar(message)
                             elif kind == "error":
                                 log.warning("crypto stream error: %s", message.get("msg"))
-                                self.hub.set_status("error", str(message.get("msg") or "加密实时行情返回错误"))
+                                self.hub.set_status("error", str(message.get("msg") or "The live crypto feed returned an error"))
             except Exception as exc:
                 if self._stop_event.is_set():
                     break
                 log.warning("crypto stream disconnected: %s", exc)
-                self.hub.set_status("reconnecting", "加密实时行情中断，正在重连…")
+                self.hub.set_status("reconnecting", "Live crypto feed interrupted, reconnecting…")
                 if self._stop_event.wait(min(backoff, 30.0)):
                     break
                 backoff = next_backoff(backoff, factor=2.0, cap=30.0)

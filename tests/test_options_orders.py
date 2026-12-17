@@ -293,7 +293,7 @@ def test_multi_leg_rejects_a_market_order(client, upstream):
         {"legs": [leg(symbol=CALL_200), leg(symbol=CALL_210, side="sell")], "order_type": "market"},
     )
     assert response.status_code == 422
-    assert "多腿期权请使用限价单" in response.json()["detail"]
+    assert "Multi-leg option orders must use a limit order" in response.json()["detail"]
     assert calls == []
 
 
@@ -305,9 +305,9 @@ def test_multi_leg_rejects_a_market_order(client, upstream):
 @pytest.mark.parametrize(
     "payload, expected",
     [
-        ({"legs": [leg()], "order_type": "limit"}, "需要填写净限价"),
-        ({"legs": [leg(symbol=CALL_200), leg(symbol=CALL_210, side="sell")], "order_type": "limit"}, "需要填写净限价"),
-        ({"legs": [leg()], "order_type": "market", "limit_price": 1.0}, "市价单不应包含限价"),
+        ({"legs": [leg()], "order_type": "limit"}, "requires a net limit price"),
+        ({"legs": [leg(symbol=CALL_200), leg(symbol=CALL_210, side="sell")], "order_type": "limit"}, "requires a net limit price"),
+        ({"legs": [leg()], "order_type": "market", "limit_price": 1.0}, "must not include a limit price"),
     ],
 )
 def test_price_rules_reject_before_submitting(client, upstream, payload, expected):
@@ -322,7 +322,7 @@ def test_invalid_contract_symbol_is_rejected(client, upstream):
     calls = upstream("app.options", lambda path, params: ORDER_RAW)
     response = post(client, {"legs": [leg(symbol="NOT-AN-OPTION-AT-ALL")], "order_type": "market"})
     assert response.status_code == 422
-    assert "无效的期权代码" in response.json()["detail"]
+    assert "Invalid option symbol" in response.json()["detail"]
     assert calls == []
 
 
@@ -330,7 +330,7 @@ def test_legs_must_belong_to_the_requested_underlying(client, upstream):
     calls = upstream("app.options", lambda path, params: ORDER_RAW)
     response = post(client, {"legs": [leg(symbol="MSFT261120C00400000")], "order_type": "market"})
     assert response.status_code == 422
-    assert "期权标的必须与当前股票一致" in response.json()["detail"]
+    assert "must match the current stock" in response.json()["detail"]
     assert calls == []
 
 

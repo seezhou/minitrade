@@ -13,14 +13,14 @@ export async function api(path, options = {}) {
     });
   } catch (error) {
     if (error?.name === "AbortError") throw error;
-    throw new Error("无法连接 MiniTrade 服务，请确认本地服务正在运行。");
+    throw new Error("Could not reach the MiniTrade server. Make sure the local service is running.");
   }
   if (response.status === 204) return null;
   const contentType = response.headers.get("content-type") || "";
   const payload = contentType.includes("application/json") ? await response.json().catch(() => null) : await response.text();
   if (!response.ok) {
     const detail = payload && typeof payload === "object" ? payload.detail : payload;
-    throw new Error(detail || `请求失败（HTTP ${response.status}）`);
+    throw new Error(detail || `Request failed (HTTP ${response.status})`);
   }
   return payload;
 }

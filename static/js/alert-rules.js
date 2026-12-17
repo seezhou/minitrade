@@ -6,7 +6,7 @@
  * so these rules only ever exist in the browser.
  */
 
-export const ALERT_OPS = { above: "高于", below: "低于" };
+export const ALERT_OPS = { above: "above", below: "below" };
 
 /** Coerce a stored/edited rule into a usable shape, or null when it is unusable. */
 export function normalizeRule(value) {
@@ -77,12 +77,12 @@ function money(value) {
 
 /** Human readable one-liner used by both the toast and the system notification. */
 export function describeTrigger(rule) {
-  const op = ALERT_OPS[rule?.op] || "触及";
+  const op = ALERT_OPS[rule?.op] || "reached";
   const target = Number(rule?.price);
-  // Number(null) is 0, which would print "现价 $0.00" for an unfilled rule.
+  // Number(null) is 0, which would print "current price $0.00" for an unfilled rule.
   const raw = rule?.triggered_price;
   const current = raw === null || raw === undefined || raw === "" ? Number.NaN : Number(raw);
   const targetText = Number.isFinite(target) ? money(target) : "—";
-  const currentText = Number.isFinite(current) ? `现价 ${money(current)}` : "";
-  return `${rule?.symbol || ""} ${op} ${targetText} 已触发${currentText ? `（${currentText}）` : ""}`;
+  const currentText = Number.isFinite(current) ? `current price ${money(current)}` : "";
+  return `${rule?.symbol || ""} ${op} ${targetText} triggered${currentText ? ` (${currentText})` : ""}`;
 }

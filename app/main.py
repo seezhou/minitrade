@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="MiniTrade API",
     version="2.0.0",
-    description="Alpaca 模拟交易与多维股票分析终端。所有交易均发送到 Alpaca Paper Trading。",
+    description="Alpaca paper trading and multi-factor stock analysis terminal. All orders are sent to Alpaca Paper Trading.",
     docs_url="/api/docs",
     redoc_url=None,
     lifespan=lifespan,
@@ -70,7 +70,7 @@ async def upstream_error_handler(request: Request, exc: UpstreamError):
 @app.exception_handler(Exception)
 async def unexpected_error_handler(request: Request, exc: Exception):
     log.exception("unhandled error on %s", request.url.path)
-    return JSONResponse(status_code=500, content={"detail": "服务内部出现异常，请查看服务端日志。"})
+    return JSONResponse(status_code=500, content={"detail": "The server hit an internal error. Check the server logs."})
 
 
 @app.get("/", include_in_schema=False)

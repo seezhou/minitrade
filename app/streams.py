@@ -71,7 +71,7 @@ class MarketHub:
         self._status = {
             "type": "status",
             "state": "idle",
-            "message": "实时行情尚未连接",
+            "message": "The live market stream is not connected yet",
             "feed": DATA_FEED,
             "feed_label": DATA_FEED_LABEL,
             "delay_minutes": 15,
@@ -338,16 +338,16 @@ class _MarketUpstream(threading.Thread):
         while not self._stop_event.is_set():
             try:
                 key, secret = credentials()
-                self.hub.set_status("connecting", "正在连接 Alpaca 实时行情…")
+                self.hub.set_status("connecting", "Connecting to the Alpaca live feed…")
                 with connect(MARKET_STREAM_URL, open_timeout=15, close_timeout=5, max_size=16 * 1024 * 1024, ping_interval=20) as ws:
                     self._send(ws, {"action": "auth", "key": key, "secret": secret})
                     first = json.loads(ws.recv(timeout=15))
                     if not success_message(first):
-                        raise RuntimeError("Alpaca 实时行情认证失败")
+                        raise RuntimeError("Alpaca live feed authentication failed")
                     self._trades = set()
                     self._quotes = set()
                     self._bars = set()
-                    self.hub.set_status("connected", "延迟 SIP 行情流已连接")
+                    self.hub.set_status("connected", "Delayed SIP stream connected")
                     backoff = 1.0
                     last_subscription_sync = 0.0
                     while not self._stop_event.is_set():
@@ -375,10 +375,10 @@ class _MarketUpstream(threading.Thread):
                                 self.hub.on_bar(message)
                             elif kind == "error":
                                 log.warning("market stream error: %s", message.get("msg"))
-                                self.hub.set_status("error", str(message.get("msg") or "实时行情返回错误"))
+                                self.hub.set_status("error", str(message.get("msg") or "The live feed returned an error"))
             except Exception as exc:
                 log.warning("market stream disconnected: %s", exc)
-                self.hub.set_status("reconnecting", "实时行情连接中断，正在重连…")
+                self.hub.set_status("reconnecting", "Live feed connection dropped, reconnecting…")
                 if self._stop_event.wait(min(backoff, 20.0)):
                     break
                 backoff = next_backoff(backoff, factor=1.8, cap=20.0)
@@ -390,7 +390,7 @@ class TradeUpdateHub:
         self._clients: list[tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = []
         self._latest: list[dict] = []
         self._thread: _TradeUpstream | None = None
-        self._status = {"type": "order_status", "state": "idle", "message": "订单更新流尚未连接"}
+        self._status = {"type": "order_status", "state": "idle", "message": "The order update stream is not connected yet"}
 
     def add_client(self, loop: asyncio.AbstractEventLoop, queue: asyncio.Queue) -> None:
         with self._lock:
@@ -457,13 +457,13 @@ class _TradeUpstream(threading.Thread):
         while not self._stop_event.is_set():
             try:
                 key, secret = credentials()
-                self.hub.set_status("connecting", "正在连接订单更新流…")
+                self.hub.set_status("connecting", "Connecting to the order update stream…")
                 with connect(TRADE_STREAM_URL, open_timeout=15, close_timeout=5, ping_interval=20) as ws:
                     ws.send(json.dumps({"action": "auth", "key": key, "secret": secret}))
                     if not success_message(json.loads(ws.recv(timeout=15))):
-                        raise RuntimeError("订单更新流认证失败")
+                        raise RuntimeError("Order update stream authentication failed")
                     ws.send(json.dumps({"action": "listen", "data": {"streams": ["trade_updates"]}}))
-                    self.hub.set_status("connected", "订单更新流已连接")
+                    self.hub.set_status("connected", "Order update stream connected")
                     backoff = 1.0
                     while not self._stop_event.is_set():
                         try:
@@ -482,7 +482,7 @@ class _TradeUpstream(threading.Thread):
                             self.hub.on_event(event)
             except Exception as exc:
                 log.warning("trade update stream disconnected: %s", exc)
-                self.hub.set_status("reconnecting", "订单更新流中断，正在重连…")
+                self.hub.set_status("reconnecting", "Order update stream interrupted, reconnecting…")
                 if self._stop_event.wait(min(backoff, 20.0)):
                     break
                 backoff = next_backoff(backoff, factor=1.8, cap=20.0)

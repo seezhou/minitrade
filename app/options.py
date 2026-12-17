@@ -45,7 +45,7 @@ class OptionOrderInput(BaseModel):
 def _valid_symbol_or_422(symbol: str) -> str:
     symbol = (symbol or "").strip().upper()
     if not valid_symbol(symbol):
-        raise HTTPException(status_code=422, detail="请输入有效的股票代码。")
+        raise HTTPException(status_code=422, detail="Please enter a valid stock symbol.")
     return symbol
 
 
@@ -226,9 +226,9 @@ def option_contracts(
     try:
         datetime.strptime(expiration, "%Y-%m-%d")
     except ValueError:
-        raise HTTPException(status_code=422, detail="到期日格式应为 YYYY-MM-DD。")
+        raise HTTPException(status_code=422, detail="Expiration date must be in YYYY-MM-DD format.")
     if strike_gte is not None and strike_lte is not None and strike_gte > strike_lte:
-        raise HTTPException(status_code=422, detail="strike_gte 不能大于 strike_lte。")
+        raise HTTPException(status_code=422, detail="strike_gte cannot be greater than strike_lte.")
 
     def load() -> dict:
         rows = _contract_rows(
@@ -268,7 +268,7 @@ def chain(
     try:
         datetime.strptime(expiration, "%Y-%m-%d")
     except ValueError:
-        raise HTTPException(status_code=422, detail="到期日格式应为 YYYY-MM-DD。")
+        raise HTTPException(status_code=422, detail="Expiration date must be in YYYY-MM-DD format.")
 
     def load() -> dict:
         snapshot = snapshots_for([symbol]).get(symbol) or {}
@@ -319,7 +319,7 @@ def chain(
             "strikes": strikes,
             "full": full,
             "available": bool(contracts),
-            "feed": "OPRA 期权快照（可能延迟）",
+            "feed": "OPRA option snapshots (may be delayed)",
         }
 
     key = f"options:chain:{symbol}:{expiration}:{width}:{'full' if full else 'atm'}"
@@ -388,16 +388,16 @@ def option_history(
     symbol = _valid_symbol_or_422(symbol)
     range_key = (range_key or "1M").upper()
     if range_key not in OPTION_HISTORY_RANGE_DAYS:
-        raise HTTPException(status_code=422, detail="范围只支持 1M / 3M / 6M / 1Y。")
+        raise HTTPException(status_code=422, detail="Range must be one of 1M / 3M / 6M / 1Y.")
     contract_list = [item.strip().upper() for item in contracts.split(",") if item.strip()]
     if not contract_list:
-        raise HTTPException(status_code=422, detail="请至少提供一个期权合约代码。")
+        raise HTTPException(status_code=422, detail="Provide at least one option contract symbol.")
     if len(contract_list) > 4:
-        raise HTTPException(status_code=422, detail="一次最多查询 4 个期权合约，避免请求过长。")
+        raise HTTPException(status_code=422, detail="You can query at most 4 option contracts at a time to keep the request small.")
     for item in contract_list:
         parsed = _parse_occ(item)
         if not parsed or parsed["root"] != symbol:
-            raise HTTPException(status_code=422, detail=f"无效的期权代码：{item}")
+            raise HTTPException(status_code=422, detail=f"Invalid option symbol: {item}")
 
     def load() -> dict:
         start = datetime.now(timezone.utc) - timedelta(days=OPTION_HISTORY_RANGE_DAYS[range_key])
@@ -423,7 +423,7 @@ def option_history(
                 }
                 for item in contract_list
             ],
-            "feed": "OPRA 期权日线（可能延迟）",
+            "feed": "OPRA option daily bars (may be delayed)",
         }
 
     key = f"options:history:{symbol}:{','.join(contract_list)}:{range_key}"
@@ -445,13 +445,13 @@ def option_iv_term(symbol: str, expirations: str = Query(..., min_length=10, max
         try:
             datetime.strptime(item, "%Y-%m-%d")
         except ValueError:
-            raise HTTPException(status_code=422, detail="到期日格式应为 YYYY-MM-DD。") from None
+            raise HTTPException(status_code=422, detail="Expiration date must be in YYYY-MM-DD format.") from None
         if item not in parsed_expiries:
             parsed_expiries.append(item)
     if not parsed_expiries:
-        raise HTTPException(status_code=422, detail="请至少提供一个到期日。")
+        raise HTTPException(status_code=422, detail="Provide at least one expiration date.")
     if len(parsed_expiries) > 6:
-        raise HTTPException(status_code=422, detail="一次最多查询 6 个到期日。")
+        raise HTTPException(status_code=422, detail="You can query at most 6 expiration dates at a time.")
 
     def load() -> dict:
         today = datetime.now(ET).date()
@@ -516,7 +516,7 @@ def close_option_position(symbol: str, contract: str) -> dict:
     symbol = _valid_symbol_or_422(symbol)
     parsed = _parse_occ(contract.upper())
     if not parsed or parsed["root"] != symbol:
-        raise HTTPException(status_code=422, detail="无效的期权合约代码。")
+        raise HTTPException(status_code=422, detail="Invalid option contract symbol.")
     try:
         raw = trading_send("DELETE", f"/v2/positions/{contract.upper()}")
     except UpstreamError as exc:
@@ -529,9 +529,9 @@ def option_position_action(symbol: str, contract: str, action: str) -> dict:
     symbol = _valid_symbol_or_422(symbol)
     parsed = _parse_occ(contract.upper())
     if not parsed or parsed["root"] != symbol:
-        raise HTTPException(status_code=422, detail="无效的期权合约代码。")
+        raise HTTPException(status_code=422, detail="Invalid option contract symbol.")
     if action not in ("exercise", "do-not-exercise"):
-        raise HTTPException(status_code=422, detail="不支持的行权操作。")
+        raise HTTPException(status_code=422, detail="Unsupported exercise action.")
     try:
         trading_send("POST", f"/v2/positions/{contract.upper()}/{action}")
     except UpstreamError as exc:
@@ -544,19 +544,19 @@ def option_position_action(symbol: str, contract: str, action: str) -> dict:
 def create_option_order(symbol: str, payload: OptionOrderInput) -> dict:
     symbol = _valid_symbol_or_422(symbol)
     if payload.order_type == "limit" and payload.limit_price is None:
-        raise HTTPException(status_code=422, detail="期权限价单需要填写净限价。")
+        raise HTTPException(status_code=422, detail="A limit option order requires a net limit price.")
     if payload.order_type == "market" and len(payload.legs) > 1:
-        raise HTTPException(status_code=422, detail="多腿期权请使用限价单。")
+        raise HTTPException(status_code=422, detail="Multi-leg option orders must use a limit order.")
     if payload.order_type == "market" and payload.limit_price is not None:
-        raise HTTPException(status_code=422, detail="市价单不应包含限价。")
+        raise HTTPException(status_code=422, detail="A market order must not include a limit price.")
 
     legs = []
     for leg in payload.legs:
         parsed = _parse_occ(leg.symbol.upper())
         if not parsed:
-            raise HTTPException(status_code=422, detail=f"无效的期权代码：{leg.symbol}")
+            raise HTTPException(status_code=422, detail=f"Invalid option symbol: {leg.symbol}")
         if parsed["root"] != symbol:
-            raise HTTPException(status_code=422, detail="期权标的必须与当前股票一致。")
+            raise HTTPException(status_code=422, detail="The option underlying must match the current stock.")
         intent = leg.position_intent or ("buy_to_open" if leg.side == "buy" else "sell_to_open")
         if len(payload.legs) == 1:
             legs.append((leg, intent))

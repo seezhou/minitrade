@@ -1,193 +1,193 @@
 # MiniTrade 2.0
 
-一个基于 **Alpaca Paper Trading** 的美股模拟交易终端：既像 Yahoo Finance 一样看盘、读新闻、做多维分析，也能直接在纸面账户下单。仅用于学习与模拟，不涉及真实资金。
+A US stock paper-trading terminal built on **Alpaca Paper Trading**: read quotes, news and multi-factor analysis like you would on Yahoo Finance, then place orders straight into your paper account. For learning and simulation only — no real money is involved.
 
-![市场总览](docs/screenshot-market.png)
+![Market overview](docs/screenshot-market.png)
 
-## 功能一览
+## Features
 
-### 市场总览
-- 标普 500 / 纳指 100 / 道指 / 罗素 2000 ETF 实时卡片与 30 日迷你走势
-- Alpaca Screener：成交量榜、涨幅榜、跌幅榜
-- 市场新闻（含图片、来源、关联代码）、加密货币行情、交易日历、市场开闭状态
-- 账户资产、今日盈亏、购买力、持仓数量与自选速览
-- 顶部行情跑马灯：指数与加密资产
-- **浅色 / 深色主题切换**，偏好保存在浏览器；图表、卡片、导航和弹窗同步换肤
+### Market overview
+- Live cards and 30-day mini trends for the S&P 500 / Nasdaq 100 / Dow / Russell 2000 ETFs
+- Alpaca Screener: most active, top gainers, top losers
+- Market news (with images, sources and related symbols), crypto quotes, trading calendar, market open/closed status
+- Account assets, today's P&L, buying power, position count and a watchlist snapshot
+- Quote ticker at the top: indices and crypto assets
+- **Light / dark theme toggle**, with the preference saved in the browser; charts, cards, navigation and modals switch together
 
-![深色主题](docs/screenshot-dark.png)
+![Dark theme](docs/screenshot-dark.png)
 
-### 个股详情
-- 1D / 5D / 1M / 3M / 6M / 1Y / 5Y K 线，支持蜡烛图与面积图
-- 均线 MA5/10/20/50/200、布林带、RSI(14)、MACD、成交量
-- 盘前/盘后灰色区间、昨收参考线、区间缩放、十字光标 OHLC 提示
-- 最后一根 K 线会跟随实时成交价持续更新，同时保留你当前的缩放/平移位置
-- 实时成交推送、买卖报价与价差、今日开盘/最高/最低/成交量（由分钟线推导）
-- 最近逐笔 / 最近报价明细（IEX，订单 Tab 内，非 consolidated SIP）
-- 区间收益、52 周高低、年化波动率、Beta、Sharpe、最大回撤、相关系数、ATR、RSI
-- 多因子信号（均线结构、金叉/死叉、动量、成交量、52 周位置）
-- 与 SPY/QQQ 的相对表现对比图
-- 相关新闻全文、公司行动（分红/拆股）、期权链
-- 快速交易与高级订单入口
+### Stock detail
+- 1D / 5D / 1M / 3M / 6M / 1Y / 5Y candles, with candlestick and area chart types
+- Moving averages MA5/10/20/50/200, Bollinger Bands, RSI(14), MACD, volume
+- Shaded pre-market / after-hours regions, previous-close reference line, range zoom, crosshair OHLC tooltip
+- The last candle keeps updating with the live trade price while preserving your current zoom/pan position
+- Live trade prints, bid/ask and spread, today's open/high/low/volume (derived from minute bars)
+- Recent trades / recent quotes detail (IEX, inside the Orders tab, not consolidated SIP)
+- Range returns, 52-week high/low, annualized volatility, Beta, Sharpe, max drawdown, correlation, ATR, RSI
+- Multi-factor signals (moving average structure, golden/death cross, momentum, volume, 52-week position)
+- Relative performance chart against SPY/QQQ
+- Full-text related news, corporate actions (dividends/splits), option chain
+- Quick trade and advanced order entry
 
-### 期权链与策略台
-- 到期日列表、平值行权价、看涨/看跌成交量
-- 期权链：最新价、买/卖、IV、Delta、成交量；支持「ATM ±12」与「完整链」切换
-- 完整链用 Alpaca 合约元数据取该到期日全部 active 行权价，再用快照补报价与 Greeks
-- 隐含波动率微笑曲线（看涨/看跌）、ATM IV 期限结构（不同到期日的 ATM IV 曲线）
-- ATM 合约日线（离 ATM 最近的看涨/看跌合约收盘价，1M / 3M / 6M）
-- 完整链显示持仓量（`open_interest`），切换后自动滚到 ATM 行
-- **期权策略台**：11 个策略——买入看涨/看跌、牛市看涨价差、熊市看跌价差、买入跨式/宽跨式、熊市看涨价差、牛市看跌价差、铁鹰、备兑看涨/保护性看跌
-- 其中熊市看涨价差、牛市看跌价差、铁鹰、备兑看涨是 **credit 策略**（净收权利金），收益图按收入方向计算；备兑看涨/保护性看跌每张合约需持有 100 股正股，正股腿只进收益图、不进订单
-- 到期收益图、最大盈亏、盈亏平衡点、净权利金
-- 单腿和 Alpaca Level 3 `mleg` 多腿组合订单，纸面账户提交
-- 期权持仓、平仓、订单状态同步
-- 当日到期合约缺少 Greeks 时会明确提示并自动优先选择有 Greeks 的到期日
-- **价格提醒 / 新新闻提示**：提醒规则只存本机 `localStorage`（Alpaca 没有 alert API），任何页面打开时每 60 秒用延迟行情检查，命中弹 Toast，可另开系统通知；新闻走 `/api/news` 增量轮询，只在个股页 / 自选页给「有新新闻」提示，不自动刷屏
+### Option chain and strategy desk
+- Expiration list, ATM strike, call/put volume
+- Option chain: last price, bid/ask, IV, Delta, volume; switch between "ATM ±12" and "full chain"
+- The full chain uses Alpaca contract metadata to fetch every active strike for the expiration, then fills in quotes and Greeks from snapshots
+- Implied volatility smile (calls/puts) and ATM IV term structure (ATM IV across expirations)
+- ATM contract daily bars (closing prices of the call/put closest to ATM, 1M / 3M / 6M)
+- The full chain shows open interest (`open_interest`) and auto-centers on the ATM row after switching
+- **Options strategy desk**: 11 strategies — long call/put, bull call spread, bear put spread, long straddle/strangle, bear call spread, bull put spread, iron condor, covered call / protective put
+- Bear call spread, bull put spread, iron condor and covered call are **credit strategies** (net premium received), and the payoff chart is computed in the credit direction; covered call / protective put need 100 shares of the underlying per contract, and the stock leg only appears in the payoff chart, not in the order
+- Payoff at expiration, max profit/loss, breakevens, net premium
+- Single-leg orders and Alpaca Level 3 `mleg` multi-leg combo orders, submitted to the paper account
+- Option positions, closing, and order status sync
+- When same-day expiries have no Greeks, the UI says so and prefers an expiration that does
+- **Price alerts / new-news prompts**: alert rules live only in local `localStorage` (Alpaca has no alert API); while any page is open they are checked every 60 seconds against delayed quotes, fire a toast and can optionally raise a system notification. News is polled incrementally through `/api/news` and only shows a "new articles" prompt on the stock and watchlist pages — it never auto-refreshes the list
 
-![期权策略台](docs/screenshot-options.png)
+![Options strategy desk](docs/screenshot-options.png)
 
-### 加密
-- 独立加密页：BTC/ETH/SOL/AVAX/DOGE/LINK/LTC/BCH/UNI/AAVE
-- 24/7 快照、涨跌幅、买卖价、24h OHLC、成交量
-- 1D/1W/1M/3M/6M/1Y K 线
-- 市价/限价/止损限价，按数量或金额，GTC/IOC
-- 加密持仓、平仓、订单列表；单笔最低约 $10
-- 纸面账户 24/7 模拟交易，不涉及真实资金
+### Crypto
+- Dedicated crypto page: BTC/ETH/SOL/AVAX/DOGE/LINK/LTC/BCH/UNI/AAVE
+- 24/7 snapshots, change, bid/ask, 24h OHLC, volume
+- 1D/1W/1M/3M/6M/1Y candles
+- Market / limit / stop-limit orders, by quantity or amount, GTC/IOC
+- Crypto positions, closing and order list; about $10 minimum per order
+- 24/7 paper trading, no real money involved
 
-![加密市场](docs/screenshot-crypto.png)
+![Crypto market](docs/screenshot-crypto.png)
 
-### 自选
-- 保存在 Alpaca 账户的多列表（创建、重命名、删除）
-- 搜索添加、移除、一键加入热门股票
-- 实时价格、涨跌幅、日区间/昨收、成交量、30 日迷你走势
+### Watchlist
+- Multiple lists saved in your Alpaca account (create, rename, delete)
+- Search to add, remove, one-click add from popular stocks
+- Live price, change, day range / previous close, volume, 30-day mini trend
 
-### 投资组合
-- 账户权益曲线（1D/1W/1M/3M/1Y/ALL）
-- 资产配置环形图（持仓 + 现金）
-- 持仓明细：成本、现价、市值、浮动盈亏、今日变化、权重
-- 集中度、保证金占用、账户活动（成交/分红）
+### Portfolio
+- Account equity curve (1D/1W/1M/3M/1Y/ALL)
+- Allocation donut chart (positions + cash)
+- Position detail: cost, current price, market value, unrealized P&L, today's change, weight
+- Concentration, margin used, account activities (fills/dividends)
 
-### 订单
-- 股票：市价、限价、止损、止损限价、追踪止损
-- 期权：单腿与 Level 3 多腿组合，限价/市价
-- 加密：市价、限价、止损限价，GTC/IOC
-- 数量或金额（股票市价买入/加密）、DAY/GTC/OPG/CLS/IOC/FOK
-- 延长时段、碎股限制、订单类别（simple / bracket / OCO / OTO）、client_order_id、允许做空
-- 未完成订单改单/取消、历史订单、成交明细（成交/分红/利息，可按时段筛选）
-- 按 client order id 反查订单
-- 订单更新 WebSocket：成交、部分成交、取消、拒绝
+### Orders
+- Stocks: market, limit, stop, stop-limit, trailing stop
+- Options: single leg and Level 3 multi-leg combos, limit/market
+- Crypto: market, limit, stop-limit, GTC/IOC
+- Quantity or amount (stock market buys / crypto), DAY/GTC/OPG/CLS/IOC/FOK
+- Extended hours, fractional-share limits, order classes (simple / bracket / OCO / OTO), client_order_id, allow short
+- Modify/cancel open orders, order history, fill details (fills/dividends/interest, filterable by date range)
+- Look up an order by client order id
+- Order update WebSocket: fills, partial fills, cancels, rejects
 
-### 账户
-- 账户状态、购买力结构、保证金、PDT、期权等级、加密状态
-- 账户配置开关（禁止做空 / 碎股 / 隔夜 / 暂停交易 / 最大杠杆），每次只改一个字段并二次确认
-- 已实现盈亏（按活动记录平均成本法估算，含分红与利息，支持 30 天 / 90 天 / 1 年 / 2 年）
-- 交易日历
-- 一键跳转到独立的“数据与 API”页面
+### Account
+- Account status, buying power breakdown, margin, PDT, options level, crypto status
+- Account configuration switches (no shorting / fractional / overnight / suspend trading / max leverage), one field at a time with a confirmation prompt
+- Realized P&L (estimated with average-cost accounting from activity records, including dividends and interest; 30 days / 90 days / 1 year / 2 years)
+- Trading calendar
+- One-click jump to the separate "Data & API" page
 
-### 数据与 API
-- 独立的 Alpaca 能力矩阵：行情、期权、交易、工具四大类
-- 每条能力的当前状态（可用 / 延迟 / 受限 / 部分 / 未接入）
-- 行情流、订单流、市场状态、账户权限的实时状态卡片
-- 数据延迟、复权方式、基本面缺失等限制说明
-- 条件码 / 交易所代码元数据（逐笔与报价条件码，Tape A/B/C 切换）
-- 系统环境与 API 文档入口
+### Data & API
+- A dedicated Alpaca capability matrix: market data, options, trading, tools
+- The current status of every capability (Available / Delayed / Limited / Partial / Not wired)
+- Live status cards for the quote stream, order stream, market status and account permissions
+- Notes on data delay, price adjustment and missing fundamentals
+- Condition code / exchange code metadata (trade and quote condition codes, Tape A/B/C)
+- System environment and the API docs link
 
-![数据与 API](docs/screenshot-data.png)
+![Data & API](docs/screenshot-data.png)
 
-## 技术架构
+## Architecture
 
 ```text
-浏览器（Preact + HTM + ECharts，本地 vendor，无构建步骤）
+Browser (Preact + HTM + ECharts, local vendor files, no build step)
         │  REST /api/*            WebSocket /ws/market, /ws/orders
         ▼
-FastAPI（单进程）
-  ├─ market.py    行情、K 线、分析、新闻、公司行动、Screener、加密
-  ├─ options.py   期权到期日、期权链、Greeks/IV、期权订单、期权持仓
-  ├─ crypto.py    加密行情、K 线、订单、持仓
-  ├─ trading.py   账户、持仓、订单、活动、自选、组合历史
-  ├─ streams.py   共享延迟 SIP 行情流 + 订单更新流
-  ├─ analysis.py  收益、波动率、Beta、Sharpe、回撤、信号
-  ├─ alpaca_api.py REST 客户端、缓存、字段归一化
-  └─ cache.py     TTL 缓存
+FastAPI (single process)
+  ├─ market.py    quotes, bars, analysis, news, corporate actions, screener, crypto
+  ├─ options.py   expirations, option chain, Greeks/IV, option orders, option positions
+  ├─ crypto.py    crypto quotes, bars, orders, positions
+  ├─ trading.py   account, positions, orders, activities, watchlists, portfolio history
+  ├─ streams.py   shared delayed SIP quote stream + order update stream
+  ├─ analysis.py  returns, volatility, Beta, Sharpe, drawdown, signals
+  ├─ alpaca_api.py REST client, caching, field normalization
+  └─ cache.py     TTL cache
         │
         ▼
-Alpaca Paper Trading + Market Data（REST / WebSocket）
+Alpaca Paper Trading + Market Data (REST / WebSocket)
 ```
 
-### 实时行情设计
+### Live quote design
 
-- 每个服务进程只维护 **一条** 上游延迟 SIP WebSocket，所有浏览器共享。
-- 上游对所有订阅股票只推送 `trades`；只有当前聚焦的股票额外订阅 `quotes` 和 `bars`，避免触发 Alpaca 的订阅数量限制（代码限制 28 个符号 + 聚焦符号 2 个额外订阅）。
-- 行情在服务端按约 400ms 合并成批量 `ticks` 后再下发，防止高频报价压垮 UI。
-- 当前聚焦股票额外推送最近成交明细。
-- 浏览器只建立一条 `/ws/market` 连接，页面切换时动态增删订阅。
-- 订单更新流 `/ws/orders` 推送 Alpaca trade_updates 事件。
-- 加密页走独立的 `/ws/crypto`：进程内同样只有一条上游连接，按浏览器订阅引用计数增删，断线指数退避（1/2/4→30s）；15 秒快照与 30 秒 K 线轮询保留为兜底。
-- 订阅差量、重连退避、符号清洗、成交窗口是 `app/stream_logic.py` 里的纯函数，改这些决策不必连上游，`tests/test_stream_logic.py` 直接覆盖；hub 线程只负责 I/O。
-- 新闻流（`wss://.../v1beta1/news`）在本账户认证订阅均成功但零推送，已改为 `/api/news` 的 60 秒增量轮询，不要重复尝试 WebSocket。
+- Each service process keeps **one** upstream delayed SIP WebSocket that all browsers share.
+- Upstream only pushes `trades` for every subscribed symbol; only the focused symbol additionally subscribes to `quotes` and `bars`, to stay under Alpaca's subscription limits (the code caps it at 28 symbols plus 2 extra subscriptions for the focused symbol).
+- Quotes are coalesced server-side into batched `ticks` roughly every 400 ms before being sent down, so high-frequency quotes do not overwhelm the UI.
+- The focused symbol also receives recent trade prints.
+- The browser opens a single `/ws/market` connection and adds/removes subscriptions as pages change.
+- The order update stream `/ws/orders` pushes Alpaca trade_updates events.
+- The crypto page uses a separate `/ws/crypto`: again a single upstream connection per process, reference-counted per browser subscription, with exponential backoff on reconnect (1/2/4 → 30 s); 15-second snapshot and 30-second bar polling stay as a fallback.
+- Subscription deltas, reconnect backoff, symbol sanitization and the trade window are pure functions in `app/stream_logic.py`, so those decisions can be changed without connecting upstream — `tests/test_stream_logic.py` covers them directly, and the hub thread only does I/O.
+- The news stream (`wss://.../v1beta1/news`) authenticates and subscribes fine on this account but never pushes anything, so it was replaced with 60-second incremental polling of `/api/news`. Do not retry the WebSocket.
 
-## 实现决策（改动前先看）
+## Implementation decisions (read before changing)
 
-这些不是风格偏好，是踩过坑之后定下来的写法。改之前先读对应源码。
+These are not style preferences; they are decisions made after hitting real problems. Read the corresponding source before changing anything.
 
-### 后端
+### Backend
 
-- 行情统一走 `data_get`（`data.alpaca.markets`），交易走 `trading_get` / `trading_send`（`paper-api.alpaca.markets`）；失败抛 `UpstreamError`，路由层转成 `HTTPException`。
-- 外部数据一律 `cache.get_or_set(key, ttl, loader, stale_ttl=...)`，不要在路由里直接打上游。缓存带 2048 条 LRU 上限（`app/cache.py`），满了先淘汰最久未用的条目。
-- 字段统一用 `normalize_bar` / `normalize_order` / `normalize_position` / `normalize_snapshot` 归一化，不要另造命名。
-- 历史 K 线请求 **不传 `end`**：当前订阅对"最近的 SIP 数据"会返回 403，省略 `end` 让 Alpaca 自动截到允许的延迟边界。
-- bars 有分页 token，`_paged_bars` 最多翻 10 页；少了它 30 分钟/小时线只会拿到第一页。
-- 日线以上用 `adjustment=all`（拆股/分红复权），分钟线用 `raw`。
-- 1D 从纽约时间当天 04:00 开始（含盘前盘后），图表用 `markArea` 标灰。
-- 快照的 `dailyBar` 盘中可能仍是上一交易日，所以个股页用 1D 分钟线推导今日开盘/最高/最低/成交量/VWAP（`_today_session_stats`），并标注"截至 … ET"。
-- 历史逐笔/报价强制 `feed=iex` + `sort=desc`，因为当前订阅没有实时 SIP；IEX 不是 consolidated SIP，界面必须保留说明。
-- 必须单个 Uvicorn worker：行情 hub 与订单流 hub 都是进程内单例，多 worker 会重复建立上游连接。
-- `mleg` 的 `limit_price` 是组合**每股净价的正值**（绝对值）：credit 组合（铁鹰、信用价差）也传正数，方向由每条腿的 `side` 决定。2026-11-06 在 paper 账户实测：4 腿 credit 铁鹰传 `99.00` 返回 `accepted`；传负数会被 `OptionOrderInput` 的 `gt=0` 拒绝。不要按部分券商习惯传负号。
+- Quotes always go through `data_get` (`data.alpaca.markets`) and trading through `trading_get` / `trading_send` (`paper-api.alpaca.markets`); failures raise `UpstreamError`, which the route layer turns into an `HTTPException`.
+- All external data goes through `cache.get_or_set(key, ttl, loader, stale_ttl=...)`; never call upstream directly from a route. The cache has a 2048-entry LRU cap (`app/cache.py`) and evicts the least recently used entry when full.
+- Fields are normalized with `normalize_bar` / `normalize_order` / `normalize_position` / `normalize_snapshot` — do not invent a second naming scheme.
+- Historical bar requests **do not send `end`**: the current subscription returns 403 for "most recent SIP data", and omitting `end` lets Alpaca cut the range at the allowed delay boundary.
+- Bars are paginated with a token and `_paged_bars` follows at most 10 pages; without it, 30-minute/hourly bars only return the first page.
+- Daily and longer use `adjustment=all` (split/dividend adjusted), intraday uses `raw`.
+- 1D starts at 04:00 New York time on the current day (including pre-market and after hours), and the chart shades those regions with `markArea`.
+- A snapshot's `dailyBar` can still be the previous trading day intraday, so the stock page derives today's open/high/low/volume/VWAP from the 1D minute bars (`_today_session_stats`) and labels them "as of … ET".
+- Historical trades/quotes force `feed=iex` + `sort=desc`, because the current subscription has no real-time SIP; IEX is not consolidated SIP, and the UI must keep saying so.
+- Exactly one Uvicorn worker: the quote hub and order stream hub are per-process singletons, and multiple workers would each open their own upstream connection.
+- For `mleg`, `limit_price` is the **positive per-share net price** of the combo (absolute value): credit combos (iron condor, credit spreads) also send a positive number, and the direction comes from each leg's `side`. Verified on the paper account on 2026-11-06: a 4-leg credit iron condor sent with `99.00` came back `accepted`, while a negative value is rejected by `OptionOrderInput`'s `gt=0`. Do not send a negative sign the way some brokers expect.
 
-### 前端
+### Frontend
 
-- 用 `` html`...` `` 模板而不是 JSX，闭合标签写 `<//>`。
-- 异步数据用 `useAsync(loader, deps, { pollMs, enabled })`；请求用 `api(path, { method, body })`；全局状态用 `useStore()` + `refreshTrading()`。
-- 基础 UI 组件从 `static/js/ui.js` 取：`PageHead` / `Card` / `Badge` / `Empty` / `ErrorBanner` / `LoadingRow` / `Modal`。
-- 颜色只用 CSS 变量（`var(--surface)` 等），不要硬编码浅色/深色值。
-- 新增 ECharts 图必须用 `charts.js` 的 `chartColors(theme)`，并把 `theme` 放进依赖，否则切换深浅色不会重绘。
-- 单列 grid 容器必须写 `grid-template-columns: minmax(0, 1fr)`：只写 `display: grid` 时列宽为 `auto`，会被内部 ECharts canvas 的宽屏初始化宽度撑开，容器宽度恒定导致 `ResizeObserver` 不触发 `chart.resize()`，窗口从宽屏缩到移动端后横向溢出且无法自愈。
-- 新路由要在 `static/js/router.js` 的 `known` / `parseRoute` 和 `static/js/app.js` 的 `Page` / `TITLES` 两处同时登记。
-- 路由只在 page/symbol 变化时回顶，不要每次 `hashchange` 都 `scrollTo(0)`，否则 Tab 切换会跳回顶部。
-- 不要新增顶层导航项：移动端已有 7 个 nav，新功能优先放进个股 Tab、卡片或二级入口。
-- 期权多腿用 `order_class=mleg` + `legs[]` + 组合净限价，`qty` 是策略组数、leg 里用 `ratio_qty`；单腿仍走普通 `/v2/orders`，`qty` 是合约数。
+- Templates use `` html`...` `` instead of JSX, and closing tags are written as `<//>`.
+- Async data uses `useAsync(loader, deps, { pollMs, enabled })`; requests use `api(path, { method, body })`; global state uses `useStore()` + `refreshTrading()`.
+- Base UI components come from `static/js/ui.js`: `PageHead` / `Card` / `Badge` / `Empty` / `ErrorBanner` / `LoadingRow` / `Modal`.
+- Colors only use CSS variables (`var(--surface)` and friends); never hardcode light/dark values.
+- A new ECharts chart must use `chartColors(theme)` from `charts.js` and include `theme` in its dependencies, otherwise it will not repaint when the theme changes.
+- Single-column grid containers must declare `grid-template-columns: minmax(0, 1fr)`: with only `display: grid` the column width is `auto`, the inner ECharts canvas stretches it to its wide-screen initial width, the container width never changes so `ResizeObserver` never fires `chart.resize()`, and shrinking the window to mobile leaves a horizontal overflow that cannot heal itself.
+- A new route must be registered in both `static/js/router.js` (`known` / `parseRoute`) and `static/js/app.js` (`Page` / `TITLES`).
+- The router only scrolls to the top when the page/symbol changes; do not `scrollTo(0)` on every `hashchange`, or tab switches will jump to the top.
+- Do not add top-level navigation items: mobile already has 7 nav entries, so new features belong in stock tabs, cards or secondary entry points.
+- Multi-leg options use `order_class=mleg` + `legs[]` + a net combo limit price, where `qty` is the number of strategy units and each leg uses `ratio_qty`; single legs still go through the regular `/v2/orders`, where `qty` is the number of contracts.
 
-## Alpaca API 使用情况
+## Alpaca API usage
 
-| 能力 | 使用方式 | 当前账户 |
+| Capability | How it is used | Current account |
 | --- | --- | --- |
-| 账户 / 配置 | `GET /v2/account`, `/v2/account/configurations` | 可用 |
-| 持仓 / 平仓 | `GET /v2/positions`, `DELETE /v2/positions/{symbol}` | 可用 |
-| 订单 | `GET/POST/PATCH/DELETE /v2/orders`, 批量撤单 | 可用 |
-| 投资组合历史 | `GET /v2/account/portfolio/history` | 可用 |
-| 账户活动 | `GET /v2/account/activities` | 可用 |
-| 自选列表 | `/v2/watchlists` CRUD | 可用 |
-| 资产搜索 | `GET /v2/assets` | 可用（约 1.4 万个活跃美股） |
-| 公司 Logo | `GET /v1beta1/logos/{symbol}` | 当前订阅 403；UI 用公开 CDN 回退 |
-| 股票快照 | `GET /v2/stocks/snapshots`（`delayed_sip`） | 可用，约延迟 15 分钟 |
-| 历史 K 线 | `GET /v2/stocks/bars`（1Min–1Week，SIP） | 可用 |
-| 实时行情流 | `wss://stream.data.alpaca.markets/v2/delayed_sip` | 可用，延迟 |
-| 实时 SIP | 实时快照 / 流 | 当前订阅不允许（403） |
-| 新闻 | `GET /v1beta1/news`（含全文、图片） | 可用 |
-| 筛选器 | `most-actives`, `movers` | 可用 |
-| 公司行动 | `GET /v1beta1/corporate-actions` | 可用 |
-| 期权快照 | `GET /v1beta1/options/snapshots/{symbol}` | 可用（OPRA，含 Greeks/IV） |
-| 期权合约 | `GET /v2/options/contracts` | 可用（`status=active`；完整链用它取全部行权价） |
-| 期权历史 K 线 | `GET /v1beta1/options/bars` | 可用（`1Day`，最多 4 个合约） |
-| 股票历史逐笔 / 报价 | `GET /v2/stocks/trades`, `/v2/stocks/quotes` | 可用，仅 `feed=iex`（实时 SIP 403） |
-| 条件码 / 交易所元数据 | `/v2/stocks/meta/conditions/{trade,quote}`, `/v2/stocks/meta/exchanges` | 可用，条件码需带 `tape` |
-| 期权订单 | `POST /v2/orders`（单腿 / `mleg` 多腿） | 可用，Level 3 |
-| 加密行情 | `/v1beta3/crypto/us/snapshots/bars` | 可用（10 个交易对） |
-| 加密订单 | `POST /v2/orders` | 可用，纸面账户；单笔最低约 $10 |
-| 市场时钟 / 日历 | `/v2/clock`, `/v2/calendar` | 可用 |
-| 外汇 | `/v1beta1/forex/*` | 权限不足（403） |
+| Account / configuration | `GET /v2/account`, `/v2/account/configurations` | Available |
+| Positions / closing | `GET /v2/positions`, `DELETE /v2/positions/{symbol}` | Available |
+| Orders | `GET/POST/PATCH/DELETE /v2/orders`, cancel-all | Available |
+| Portfolio history | `GET /v2/account/portfolio/history` | Available |
+| Account activities | `GET /v2/account/activities` | Available |
+| Watchlists | `/v2/watchlists` CRUD | Available |
+| Asset search | `GET /v2/assets` | Available (about 14,000 active US stocks) |
+| Company logos | `GET /v1beta1/logos/{symbol}` | 403 on the current subscription; the UI falls back to a public CDN |
+| Stock snapshots | `GET /v2/stocks/snapshots` (`delayed_sip`) | Available, about 15 minutes delayed |
+| Historical bars | `GET /v2/stocks/bars` (1Min–1Week, SIP) | Available |
+| Live quote stream | `wss://stream.data.alpaca.markets/v2/delayed_sip` | Available, delayed |
+| Real-time SIP | real-time snapshots / stream | Not allowed on the current subscription (403) |
+| News | `GET /v1beta1/news` (full text, images) | Available |
+| Screener | `most-actives`, `movers` | Available |
+| Corporate actions | `GET /v1beta1/corporate-actions` | Available |
+| Option snapshots | `GET /v1beta1/options/snapshots/{symbol}` | Available (OPRA, with Greeks/IV) |
+| Option contracts | `GET /v2/options/contracts` | Available (`status=active`; the full chain uses it to get every strike) |
+| Historical option bars | `GET /v1beta1/options/bars` | Available (`1Day`, up to 4 contracts) |
+| Historical stock trades / quotes | `GET /v2/stocks/trades`, `/v2/stocks/quotes` | Available, `feed=iex` only (real-time SIP is 403) |
+| Condition / exchange metadata | `/v2/stocks/meta/conditions/{trade,quote}`, `/v2/stocks/meta/exchanges` | Available; condition codes require `tape` |
+| Option orders | `POST /v2/orders` (single leg / `mleg` multi-leg) | Available, Level 3 |
+| Crypto quotes | `/v1beta3/crypto/us/snapshots/bars` | Available (10 pairs) |
+| Crypto orders | `POST /v2/orders` | Available, paper account; about $10 minimum per order |
+| Market clock / calendar | `/v2/clock`, `/v2/calendar` | Available |
+| Forex | `/v1beta1/forex/*` | Insufficient permissions (403) |
 
-## 本地运行
+## Running locally
 
 ```powershell
 cd D:\minitrade
@@ -196,11 +196,11 @@ python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-打开 <http://127.0.0.1:8000>。API 文档：<http://127.0.0.1:8000/api/docs>。
+Then open <http://127.0.0.1:8000>. API docs: <http://127.0.0.1:8000/api/docs>.
 
-只应运行 **一个 Uvicorn worker**，否则每个进程会各自建立上游行情连接。
+Run **exactly one Uvicorn worker**, otherwise every process opens its own upstream quote connection.
 
-### 重启服务
+### Restarting the service
 
 ```powershell
 $pid = (Get-NetTCPConnection -LocalPort 8000 -State Listen).OwningProcess
@@ -215,105 +215,105 @@ Start-Process -FilePath 'D:\minitrade\.venv\Scripts\python.exe' `
   -RedirectStandardOutput $out -RedirectStandardError $err
 ```
 
-### 连接检查
+### Connection check
 
 ```powershell
 python test_alpaca_connection.py
 ```
 
-脚本只读取 `.env` 中的纸面账户密钥，输出账户状态和时钟，不会打印密钥，也不会下单。
+The script only reads the paper account keys from `.env` and prints the account status and the market clock. It never prints the keys and never places an order.
 
-## 配置
+## Configuration
 
-项目根目录 `.env`：
+`.env` in the project root:
 
 ```text
 ALPACA_API_KEY=...
 ALPACA_SECRET_KEY=...
 ```
 
-- 交易客户端固定使用 `https://paper-api.alpaca.markets`，代码中没有实盘切换。
-- 密钥只存在于服务端进程，不发送给浏览器。
-- `.env`、`.venv`、`__pycache__` 已在 `.gitignore` 中忽略。
+- The trading client is hardwired to `https://paper-api.alpaca.markets`; there is no live switch in the code.
+- Keys only exist in the server process and are never sent to the browser.
+- `.env`, `.venv` and `__pycache__` are ignored by `.gitignore`.
 
-## 项目结构
+## Project structure
 
 ```text
 .
 ├── app/
-│   ├── main.py          # FastAPI 入口、静态资源、logo 代理、安全头
-│   ├── config.py        # 常量、密钥读取、代码校验
-│   ├── cache.py         # TTL 缓存
-│   ├── alpaca_api.py    # REST 请求、归一化、资产/快照/搜索
-│   ├── analysis.py      # 技术指标与风险计算
-│   ├── market.py        # 行情、K 线、新闻、公司行动、Screener
-│   ├── options.py       # 期权链、Greeks、期权订单
-│   ├── crypto.py        # 加密行情、K 线、订单、持仓
-│   ├── trading.py       # 账户、订单、持仓、自选、活动
-│   ├── streams.py       # 行情流与订单更新流
-│   ├── stream_logic.py  # 实时流纯函数（差量订阅/退避/符号清洗/成交窗口）
-│   └── crypto_stream.py # 加密行情流（单条上游连接 + /ws/crypto）
+│   ├── main.py          # FastAPI entry point, static assets, logo proxy, security headers
+│   ├── config.py        # constants, credential loading, symbol validation
+│   ├── cache.py         # TTL cache
+│   ├── alpaca_api.py    # REST requests, normalization, assets/snapshots/search
+│   ├── analysis.py      # technical indicators and risk metrics
+│   ├── market.py        # quotes, bars, news, corporate actions, screener
+│   ├── options.py       # option chain, Greeks, option orders
+│   ├── crypto.py        # crypto quotes, bars, orders, positions
+│   ├── trading.py       # account, orders, positions, watchlists, activities
+│   ├── streams.py       # quote stream and order update stream
+│   ├── stream_logic.py  # pure stream functions (delta subscription / backoff / symbol cleanup / trade window)
+│   └── crypto_stream.py # crypto quote stream (single upstream connection + /ws/crypto)
 ├── static/
 │   ├── index.html
 │   ├── css/styles.css
 │   ├── js/
-│   │   ├── app.js          # 路由 shell、侧栏、顶栏、跑马灯、错误边界
-│   │   ├── router.js       # hash 路由
-│   │   ├── store.js        # 全局状态与账户/自选刷新
-│   │   ├── api.js          # fetch 封装
+│   │   ├── app.js          # router shell, sidebar, topbar, ticker, error boundary
+│   │   ├── router.js       # hash router
+│   │   ├── store.js        # global state and account/watchlist refresh
+│   │   ├── api.js          # fetch wrapper
 │   │   ├── hooks.js        # useAsync / useNow / useDebounced
-│   │   ├── stream.js       # 浏览器端行情流单例
-│   │   ├── charts.js       # ECharts 图表与主题色
+│   │   ├── stream.js       # browser-side quote stream singleton
+│   │   ├── charts.js       # ECharts charts and theme colors
 │   │   ├── indicators.js   # SMA/EMA/BOLL/RSI/MACD/ATR
-│   │   ├── payoff.js       # 期权到期收益纯函数（浏览器与 node 测试共用）
-│   │   ├── options-strategy.js # 期权策略台与期权持仓
-│   │   ├── news.js         # 新闻增量监控（合并请求、只出计数）
-│   │   ├── alerts.js       # 价格提醒 localStorage 与触发检查
-│   │   ├── alert-rules.js  # 价格提醒纯规则
+│   │   ├── payoff.js       # pure option payoff functions (shared by the browser and node tests)
+│   │   ├── options-strategy.js # options strategy desk and option positions
+│   │   ├── news.js         # incremental news watch (merged requests, counts only)
+│   │   ├── alerts.js       # price alert localStorage and trigger checks
+│   │   ├── alert-rules.js  # pure price alert rules
 │   │   ├── ui.js / icons.js / theme.js / utils.js
 │   │   ├── components/     # search / trade-ticket / watch-star / price-alerts
 │   │   └── pages/          # market / crypto / stock / watchlist / portfolio / orders / account / data
-│   └── vendor/          # Preact / HTM / ECharts 本地依赖
+│   └── vendor/          # local Preact / HTM / ECharts dependencies
 ├── tests/
-│   ├── conftest.py      # 拦截真实网络、假上游、TestClient
-│   ├── test_*.py        # 后端离线回归
-│   └── js/*.test.mjs    # 前端纯逻辑（node --test）
-├── docs/                # 截图
+│   ├── conftest.py      # blocks real network, fake upstream, TestClient
+│   ├── test_*.py        # offline backend regression
+│   └── js/*.test.mjs    # pure frontend logic (node --test)
+├── docs/                # screenshots
 ├── requirements.txt
 ├── requirements-dev.txt # pytest + httpx
-├── package.json         # 只为 "type": "module"，无构建步骤
+├── package.json         # only for "type": "module"; no build step
 ├── test_alpaca_connection.py
 └── README.md
 ```
 
-## 主要 API 路由
+## Main API routes
 
 ```text
-GET  /api/overview                 市场总览聚合
-GET  /api/clock, /api/calendar     时钟与日历
+GET  /api/overview                 aggregated market overview
+GET  /api/clock, /api/calendar     clock and calendar
 GET  /api/quotes?symbols=&sparkline=
 GET  /api/search?q=
 GET  /api/stocks/{symbol}/summary
 GET  /api/stocks/{symbol}/bars?range=
-GET  /api/stocks/{symbol}/trades?limit=        IEX 逐笔
-GET  /api/stocks/{symbol}/quotes?limit=        IEX 历史报价（不带 limit 返回最新报价）
+GET  /api/stocks/{symbol}/trades?limit=        IEX trades
+GET  /api/stocks/{symbol}/quotes?limit=        IEX historical quotes (no limit returns the latest quote)
 GET  /api/stocks/{symbol}/actions
 GET  /api/stocks/{symbol}/options/expirations
 GET  /api/stocks/{symbol}/options/contracts?expiration=
 GET  /api/stocks/{symbol}/options/chain?expiration=&full=
 GET  /api/stocks/{symbol}/options/history?contracts=&range=
 GET  /api/stocks/{symbol}/options/iv-term?expirations=
-POST /api/stocks/{symbol}/options/orders        单腿 / mleg 期权订单
+POST /api/stocks/{symbol}/options/orders        single-leg / mleg option orders
 GET  /api/stocks/{symbol}/options/positions
-GET  /api/crypto/markets                       加密市场
+GET  /api/crypto/markets                       crypto market
 GET  /api/crypto/bars?symbol=&range=
-POST /api/crypto/orders                        加密纸面订单
+POST /api/crypto/orders                        paper crypto orders
 GET  /api/news?symbols=&limit=&content=
 GET  /api/market/movers, /api/market/actives, /api/market/crypto
 GET  /api/market/meta/conditions, /api/market/meta/exchanges
 GET  /api/account, /api/account/config, /api/account/history
-PATCH /api/account/config          账户配置（白名单字段）
-GET  /api/account/realized-pnl     按代码汇总的已实现盈亏（推导）
+PATCH /api/account/config          account configuration (whitelisted fields)
+GET  /api/account/realized-pnl     realized P&L by symbol (derived)
 GET  /api/positions, DELETE /api/positions/{symbol}
 GET/POST/PATCH/DELETE /api/orders
 GET  /api/orders/by-client-id/{client_order_id}
@@ -323,100 +323,100 @@ WS   /ws/market
 WS   /ws/orders
 ```
 
-## 测试
+## Tests
 
-### 自动化回归（离线，秒级）
+### Automated regression (offline, seconds)
 
 ```powershell
-python -m pip install -r requirements-dev.txt   # 仅测试用：pytest + httpx
-.\.venv\Scripts\python.exe -m pytest            # 后端 189 例
-node --test "tests/js/*.test.mjs"               # 前端纯逻辑 35 例
+python -m pip install -r requirements-dev.txt   # test-only: pytest + httpx
+.\.venv\Scripts\python.exe -m pytest            # 189 backend tests
+node --test "tests/js/*.test.mjs"               # 35 frontend logic tests
 ```
 
-两者都不需要 `.env`、不需要启动服务、不联网。CI（`.github/workflows/tests.yml`）在 push / PR 上跑同样的两条命令。
+Neither needs `.env`, a running service or network access. CI (`.github/workflows/tests.yml`) runs the same two commands on push and PR.
 
-- `tests/conftest.py` 把 `requests.Session.request` 全部拦截，漏 mock 的上游调用会直接失败，不会偷偷联网下单。
-- 每个测试用假上游替换 `data_get` / `trading_get` / `trading_send`，只断言字段形状和业务规则。
-- 覆盖：订单校验与可卖量、期权下单 payload（单腿 / mleg / OCC 解析）、实时流纯逻辑、已实现盈亏推导、bars 翻页合并、字段归一化、路由状态码与参数透传、期权收益曲线、价格提醒规则。
-- **不要断言实时价格、合约数量、新闻条数**：假上游按 Alpaca 字段名构造，改归一化字段时要同步改 `tests/test_normalize.py`，否则测试会和真实返回一起腐烂。
-- 改 `_validate_order` / `normalize_*` / `_paged_*` / `_derive_realized` 或对应路由后，先跑 pytest 再启动服务。
+- `tests/conftest.py` intercepts every `requests.Session.request`, so an unmocked upstream call fails loudly instead of silently reaching the network and placing orders.
+- Each test replaces `data_get` / `trading_get` / `trading_send` with a fake upstream and asserts only field shapes and business rules.
+- Coverage: order validation and sellable quantity, option order payloads (single leg / mleg / OCC parsing), pure stream logic, realized P&L derivation, bar pagination and merging, field normalization, route status codes and parameter passthrough, option payoff curves, price alert rules.
+- **Do not assert live prices, contract counts or article counts**: the fake upstream is built from Alpaca field names, so when you change a normalized field you must update `tests/test_normalize.py` too, otherwise the tests rot together with the real response.
+- After changing `_validate_order` / `normalize_*` / `_paged_*` / `_derive_realized` or their routes, run pytest before starting the service.
 
-### 浏览器检查
+### Browser checks
 
-本机可用 Playwright 做页面验证（能同时抓控制台错误，比截图可靠）：
+Playwright is available locally for page verification (it can also collect console errors, which makes it more reliable than screenshots):
 
 ```js
 const { chromium } = require('D:/nodejs/node_modules/playwright');
-// page.on('console' / 'pageerror') 收集报错
-// page.on('response', r => r.status() >= 400 && ...) 抓失败请求
-// page.screenshot({ path }) 截图；page.locator(...).count() 断言元素
+// page.on('console' / 'pageerror') collects errors
+// page.on('response', r => r.status() >= 400 && ...) catches failed requests
+// page.screenshot({ path }) for screenshots; page.locator(...).count() asserts elements
 ```
 
-Chromium 已装在 `%LOCALAPPDATA%\ms-playwright`。至少检查桌面 1600×1200 与移动 390×844 各一次，并断言 `document.documentElement.scrollWidth - clientWidth === 0`（无横向溢出），以及从宽屏缩到 390px 后仍然为 0。
+Chromium is installed under `%LOCALAPPDATA%\ms-playwright`. Check at least desktop 1600×1200 and mobile 390×844 once each, assert `document.documentElement.scrollWidth - clientWidth === 0` (no horizontal overflow), and confirm it is still 0 after shrinking a wide window down to 390px.
 
-### 已做过的冒烟检查
+### Smoke checks already performed
 
-- 全部 REST 路由返回 200，核心页面无浏览器控制台异常
-- 搜索 → 个股 → 买入弹窗 → 提交限价单 → 撤销的完整链路
-- 期权策略台 → 单腿/多腿 mleg 订单提交 → 撤销
-- 铁鹰（4 腿 credit mleg）→ 提交 → 按 client id 查回 → 撤单 → 无残留持仓（2026-11-06）
-- 加密页 → 限价单提交 → 撤销；最低金额校验
-- 1D/5D/1M/3M/6M/1Y K 线、MA/BOLL/RSI/MACD、期权链与 IV 微笑
-- 期权合约元数据 / 完整链（持仓量 + ATM 自动居中）/ 期权日线历史 / ATM 合约日线图 / ATM IV 期限结构
-- IEX 历史逐笔与历史报价；条件码与交易所元数据
-- 账户配置 PATCH → GET 确认 → 恢复原值；OCO/OTO 非法组合 422；client id 查单 + 撤单
-- Activities 类型/日期筛选、已实现盈亏（含 7 组合成成交单测）
-- 桌面 1600px 与移动 390px 布局
-- 市场页、自选、组合、订单、账户、分析、新闻、分红拆股、期权链、加密页
-- 13 条路由（含个股 6 个 Tab）在桌面与移动端均无控制台报错、无失败请求、无 404 文案
-- 宽屏（1600px）缩到 390px 后 `documentElement` 横向溢出为 0，ECharts canvas 跟随收缩
+- All REST routes return 200 and the core pages raise no browser console errors
+- The full path: search → stock → buy modal → submit a limit order → cancel
+- Options strategy desk → single-leg / multi-leg mleg submission → cancel
+- Iron condor (4-leg credit mleg) → submit → look up by client id → cancel → no leftover position (2026-11-06)
+- Crypto page → submit a limit order → cancel; minimum amount validation
+- 1D/5D/1M/3M/6M/1Y candles, MA/BOLL/RSI/MACD, option chain and IV smile
+- Option contract metadata / full chain (open interest + ATM auto-centering) / historical option bars / ATM contract daily chart / ATM IV term structure
+- IEX historical trades and quotes; condition code and exchange metadata
+- Account configuration PATCH → GET to confirm → restore; invalid OCO/OTO combos return 422; lookup by client id + cancel
+- Activities type/date filtering, realized P&L (including a unit test with 7 synthetic fills)
+- Desktop 1600px and mobile 390px layouts
+- Market, watchlist, portfolio, orders, account, analysis, news, dividends & splits, option chain and crypto pages
+- All 13 routes (including the 6 stock tabs) show no console errors, failed requests or 404 text on desktop or mobile
+- After shrinking from 1600px to 390px, `documentElement` horizontal overflow is 0 and the ECharts canvas follows
 
-## 已知限制
+## Known limitations
 
-1. **行情延迟**：当前 Alpaca 订阅为延迟 SIP，约 15 分钟；实时 SIP 需要更高数据权限。
-2. **快照日线**：Alpaca 的 `dailyBar` 在盘中可能仍是上一交易日，因此个股页的“今日开/高/低/量”由分钟线实时推导；当分钟线尚未到达时为上一交易日数据，并会标注“昨”。
-3. **期权**：支持纸面账户单腿/多腿下单；当日到期合约可能没有 Greeks/IV；深实值/深虚值合约也可能缺失。
-4. **基本面**：Alpaca 不提供市值、PE、财报、公司简介，本终端不做虚构填充。
-5. **外汇**：当前账户权限不足。
-6. **碎股/延长时段**：遵循 Alpaca 限制（碎股市价 + DAY；延长时段限价 + DAY + 整数股；括号单仅买入）。
-7. **单进程**：行情 hub 与订单流是进程内单例，必须使用单 worker。
-8. **公司 Logo**：Alpaca 的 Logo 接口需要额外数据权限，当前订阅返回 403；UI 会回退公开 CDN，白底白字的品牌标识自动反色或改用字母卡片。
-9. **加密交易**：纸面账户支持 10 个交易对；Alpaca 要求单笔金额高于约 $10，已在前端和后端校验。
-10. **学习用途**：指标与信号只描述历史价格行为，不构成投资建议。
-11. **IEX 逐笔/报价不完整**：当前订阅没有实时 SIP，历史 trades/quotes 只能取 IEX，不是 consolidated SIP 全市场数据，界面已标注；不要把它当权威成交。
-12. **条件码需要 tape**：Alpaca 的 `/v2/stocks/meta/conditions` 会 404，必须用 `/v2/stocks/meta/conditions/{trade|quote}` 并带 `tape=A|B|C`；本地接口已封装，默认 `trade` + `C`。
-13. **已实现盈亏是估算**：activities 没有成本基准字段，`/api/account/realized-pnl` 用平均成本法从 FILL 推导，按月切窗且不含手续费/税费；窗口内缺少建仓成本时返回 `null` 并说明，不猜测。
-14. **OCO/OTO 限制**：主单只允许市价/限价，OCO 必须同时有止盈 + 止损，OTO 至少一个出口；这些是本地校验，避免把不确定的组合发给 Alpaca。
-15. **带点号的标的期权下单会被拒**：Alpaca 的 OCC root 去点（`BRKB261120C00200000`），但 URL symbol 保留点（`BRK.B`），root 比较直接 422。修它需要 root→symbol 映射，涉及 `BRK.B` / `BF-B`。
-16. **价格提醒依赖延迟行情**：`/api/quotes` 约延迟 15 分钟，且只在页面打开时每 60 秒检查一次，不能当实时止损工具。
-17. **新闻不是实时推送**：见「实时行情设计」最后一条，走 60 秒增量轮询；自选页的「有新新闻」提示同理。
-18. **完整链行数多**：`chain?full=true` 一次可能返回 80–100 行/侧，靠 `.option-scroll` 的 `max-height: 440px` 滚动（已做 ATM 自动居中）。不要去掉 `max-height`，否则会把页面撑爆。
-19. **权益曲线稀疏**：纸面账户只有创建之后的数据点；权益长期不变时曲线接近水平线，属正常。
-20. **自选有最终一致性延迟**：列表端点不返回 assets，加载后逐条 GET 详情，新增/删除后仍可能有 1–2 秒延迟。
-21. **移动端表格**：自选页用 `.table-cards`，<=680px 时每行变成两列卡片、列名由 `data-label` 回放，信息不丢；其他表格（市场速览、涨跌榜、持仓、订单历史）仍隐藏次要列或横向滚动。给新表格加卡片布局时，记得同时加 `table-cards` class 和每个 `td` 的 `data-label`。
+1. **Delayed quotes**: the current Alpaca subscription is delayed SIP, about 15 minutes; real-time SIP needs higher data permissions.
+2. **Snapshot daily bar**: Alpaca's `dailyBar` can still be the previous trading day intraday, so the stock page derives today's open/high/low/volume from minute bars in real time; before the minute bars arrive it shows the previous trading day and labels it "Prev".
+3. **Options**: single-leg and multi-leg paper orders are supported; same-day expiries may have no Greeks/IV, and deep ITM/OTM contracts may be missing them too.
+4. **Fundamentals**: Alpaca does not provide market cap, P/E, earnings or company profiles, and this terminal does not invent them.
+5. **Forex**: the current account lacks permission.
+6. **Fractional shares / extended hours**: Alpaca's rules apply (fractional = market + DAY; extended hours = limit + DAY + whole shares; bracket orders are buy-only).
+7. **Single process**: the quote hub and order stream are per-process singletons, so a single worker is required.
+8. **Company logos**: Alpaca's logo endpoint needs extra data permissions and returns 403 on the current subscription; the UI falls back to a public CDN, and white-on-white brand marks are inverted or replaced with a letter card.
+9. **Crypto trading**: the paper account supports 10 pairs; Alpaca requires roughly $10 minimum per order, validated in both the frontend and the backend.
+10. **Learning only**: indicators and signals only describe past price behavior and are not investment advice.
+11. **IEX trades/quotes are incomplete**: without real-time SIP, historical trades/quotes can only come from IEX, which is not consolidated SIP market-wide data. The UI says so; do not treat it as authoritative tape.
+12. **Condition codes need a tape**: Alpaca's `/v2/stocks/meta/conditions` returns 404, so you must use `/v2/stocks/meta/conditions/{trade|quote}` with `tape=A|B|C`; the local endpoint wraps this and defaults to `trade` + `C`.
+13. **Realized P&L is an estimate**: activities carry no cost basis, so `/api/account/realized-pnl` derives it from FILL records with average-cost accounting, windowed by month and excluding fees/taxes; when an entry cost is missing inside the window it returns `null` with an explanation instead of guessing.
+14. **OCO/OTO limits**: the parent order must be market/limit, OCO needs both take-profit and stop-loss, and OTO needs at least one exit. These are local validations that avoid sending ambiguous combos to Alpaca.
+15. **Options on dotted symbols are rejected**: Alpaca's OCC root drops the dot (`BRKB261120C00200000`) while the URL symbol keeps it (`BRK.B`), so the root comparison returns 422. Fixing it needs a root→symbol mapping covering `BRK.B` / `BF-B`.
+16. **Price alerts depend on delayed quotes**: `/api/quotes` is about 15 minutes behind and is only checked every 60 seconds while the page is open, so it is not a real-time stop-loss tool.
+17. **News is not pushed in real time**: see the last item of "Live quote design"; it uses 60-second incremental polling, and the watchlist "new articles" prompt works the same way.
+18. **The full chain is long**: `chain?full=true` can return 80–100 rows per side, which scrolls inside `.option-scroll` with `max-height: 440px` (with ATM auto-centering). Do not remove the `max-height`, or the page will blow up.
+19. **The equity curve is sparse**: a paper account only has data points after it was created; when equity stays flat the curve is nearly a horizontal line, which is normal.
+20. **Watchlists are eventually consistent**: the list endpoint does not return assets, so details are fetched one by one after loading, and adds/removals can take 1–2 seconds to show up.
+21. **Mobile tables**: the watchlist page uses `.table-cards`, where each row becomes a two-column card at <=680px and the column name comes from `data-label`, so no information is lost; other tables (market snapshot, movers, positions, order history) still hide secondary columns or scroll horizontally. When you give a new table a card layout, remember to add both the `table-cards` class and a `data-label` on every `td`.
 
-## 后续可做
+## Possible follow-ups
 
-当前没有待完成的开发任务。剩下的是需要外部依赖的一项：
+There are no pending development tasks. What remains needs an external dependency:
 
-- **基本面数据**：Alpaca 不提供市值/PE/财报，需要就接 Polygon/FMP，会增加外部依赖与密钥管理成本。
+- **Fundamental data**: Alpaca does not provide market cap / P/E / earnings, so this would mean integrating Polygon or FMP, which adds an external dependency and key management.
 
-## 开发纪律
+## Development discipline
 
-- **不接实盘**：交易端点固定 `paper-api.alpaca.markets`，代码里没有 live 开关。
-- **不用假数据填充 403/404 能力**（外汇、实时 SIP、OTC、拍卖、新闻流）：拿不到就如实显示限制。
-- **测试订单用远离市场的限价单**，提交后立刻撤单；每次测试结束确认没有遗留 open order / position。
-- **不要用 PowerShell 的 `Get-Content` / `Set-Content` 批量改 JS/CSS**：项目是 UTF-8，那样做会造成中文乱码，用编辑器逐处修改。
-- **不改 `.env`**，不在日志、截图、文档里出现密钥。
-- 一个改动只碰必要的 3–5 个文件，不做顺手的大规模重构或重命名。
+- **Never go live**: the trading endpoint is fixed to `paper-api.alpaca.markets` and there is no live switch in the code.
+- **Never fill 403/404 capabilities with fake data** (forex, real-time SIP, OTC, auctions, news stream): if it cannot be fetched, show the limitation honestly.
+- **Use limit orders far from the market for test orders**, cancel them right after submitting, and confirm no open order or position is left behind at the end of every test.
+- **Do not batch-edit JS/CSS with PowerShell `Get-Content` / `Set-Content`**: the project is UTF-8 and that mangles non-ASCII characters. Edit with a real editor instead.
+- **Do not modify `.env`**, and never let keys appear in logs, screenshots or docs.
+- A change should touch only the 3–5 files it needs; no drive-by refactors or renames.
 
-## 安全
+## Security
 
-- 所有 Alpaca 请求由本地后端代理，浏览器拿不到 API 密钥。
-- Logo 代理只接受合法股票代码。
-- 新闻 HTML 在服务端去标签后以纯文本渲染。
-- 响应包含 `X-Content-Type-Options`、`Referrer-Policy`、`X-Frame-Options`。
+- Every Alpaca request is proxied by the local backend, so the browser never gets the API keys.
+- The logo proxy only accepts valid stock symbols.
+- News HTML is stripped of tags server-side and rendered as plain text.
+- Responses include `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`.
 
 ## License
 
-学习项目，无担保。Alpaca 账户与数据受 Alpaca 服务条款约束。
+A learning project, provided without warranty. Alpaca accounts and data are governed by Alpaca's terms of service.

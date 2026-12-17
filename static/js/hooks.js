@@ -25,7 +25,7 @@ export function useAsync(loader, deps = [], options = {}) {
       })
       .catch((reason) => {
         if (!alive) return;
-        setError(reason?.message || "加载失败");
+        setError(reason?.message || "Failed to load");
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -94,7 +94,7 @@ export function useLocalStorage(key, initial) {
 
 export function useDocumentTitle(title) {
   useEffect(() => {
-    document.title = title ? `${title} · MiniTrade` : "MiniTrade · 模拟交易终端";
+    document.title = title ? `${title} · MiniTrade` : "MiniTrade · Paper Trading Terminal";
   }, [title]);
 }
 

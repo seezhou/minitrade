@@ -140,17 +140,17 @@ test("activeRules and activeSymbols only look at waiting rules", () => {
 });
 
 test("describeTrigger names the direction and both prices", () => {
-  assert.equal(ALERT_OPS.above, "高于");
-  assert.equal(ALERT_OPS.below, "低于");
+  assert.equal(ALERT_OPS.above, "above");
+  assert.equal(ALERT_OPS.below, "below");
   const text = describeTrigger(rule({ price: 200, triggered_price: 201.5 }));
   assert.match(text, /AAPL/);
-  assert.match(text, /高于/);
+  assert.match(text, /above/);
   assert.match(text, /\$200\.00/);
   assert.match(text, /\$201\.50/);
 });
 
 test("describeTrigger survives a rule without a fill price", () => {
   const text = describeTrigger(rule({ op: "below", price: 150, triggered_price: null }));
-  assert.match(text, /低于/);
-  assert.doesNotMatch(text, /现价/);
+  assert.match(text, /below/);
+  assert.doesNotMatch(text, /current price/);
 });

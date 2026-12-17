@@ -32,20 +32,20 @@ log = logging.getLogger("minitrade.market")
 router = APIRouter(prefix="/api")
 
 RANGE_CONFIG: dict[str, dict[str, Any]] = {
-    "1D": {"timeframe": "1Min", "days": 0, "lookback": 0, "label": "1 天", "interval": "1 分钟"},
-    "5D": {"timeframe": "5Min", "days": 9, "lookback": 0, "label": "5 天", "interval": "5 分钟"},
-    "1M": {"timeframe": "30Min", "days": 35, "lookback": 0, "label": "1 个月", "interval": "30 分钟"},
-    "3M": {"timeframe": "1Day", "days": 93, "lookback": 300, "label": "3 个月", "interval": "日线"},
-    "6M": {"timeframe": "1Day", "days": 186, "lookback": 300, "label": "6 个月", "interval": "日线"},
-    "1Y": {"timeframe": "1Day", "days": 366, "lookback": 360, "label": "1 年", "interval": "日线"},
-    "5Y": {"timeframe": "1Week", "days": 1826, "lookback": 365, "label": "5 年", "interval": "周线"},
+    "1D": {"timeframe": "1Min", "days": 0, "lookback": 0, "label": "1 day", "interval": "1 minute"},
+    "5D": {"timeframe": "5Min", "days": 9, "lookback": 0, "label": "5 days", "interval": "5 minutes"},
+    "1M": {"timeframe": "30Min", "days": 35, "lookback": 0, "label": "1 month", "interval": "30 minutes"},
+    "3M": {"timeframe": "1Day", "days": 93, "lookback": 300, "label": "3 months", "interval": "Daily"},
+    "6M": {"timeframe": "1Day", "days": 186, "lookback": 300, "label": "6 months", "interval": "Daily"},
+    "1Y": {"timeframe": "1Day", "days": 366, "lookback": 360, "label": "1 year", "interval": "Daily"},
+    "5Y": {"timeframe": "1Week", "days": 1826, "lookback": 365, "label": "5 years", "interval": "Weekly"},
 }
 
 INDEX_ETFS = [
-    {"symbol": "SPY", "name": "标普 500 ETF", "short": "S&P 500"},
-    {"symbol": "QQQ", "name": "纳指 100 ETF", "short": "Nasdaq 100"},
-    {"symbol": "DIA", "name": "道指 ETF", "short": "Dow 30"},
-    {"symbol": "IWM", "name": "罗素 2000 ETF", "short": "Russell 2000"},
+    {"symbol": "SPY", "name": "S&P 500 ETF", "short": "S&P 500"},
+    {"symbol": "QQQ", "name": "Nasdaq 100 ETF", "short": "Nasdaq 100"},
+    {"symbol": "DIA", "name": "Dow Jones ETF", "short": "Dow 30"},
+    {"symbol": "IWM", "name": "Russell 2000 ETF", "short": "Russell 2000"},
 ]
 
 
@@ -54,7 +54,7 @@ def _symbol_or_422(symbol: str) -> str:
     from .config import valid_symbol
 
     if not valid_symbol(symbol):
-        raise HTTPException(status_code=422, detail="请输入有效的股票代码，例如 AAPL。")
+        raise HTTPException(status_code=422, detail="Please enter a valid stock symbol, for example AAPL.")
     return symbol
 
 
@@ -218,7 +218,7 @@ def _paged_bars(params: dict[str, Any], max_pages: int) -> dict:
 def bars_for_range(symbol: str, range_key: str) -> dict:
     config = RANGE_CONFIG.get(range_key)
     if not config:
-        raise HTTPException(status_code=422, detail="不支持的时间范围。")
+        raise HTTPException(status_code=422, detail="Unsupported time range.")
     now = datetime.now(ET)
     if range_key == "1D":
         start = _intraday_start()
@@ -241,7 +241,7 @@ def bars_for_range(symbol: str, range_key: str) -> dict:
             "bars": bars,
             "display_from": display_from.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
             "source_feed": source_feed,
-            "feed_label": DATA_FEED if config["timeframe"].endswith("Min") else "SIP 历史综合行情",
+            "feed_label": DATA_FEED if config["timeframe"].endswith("Min") else "SIP historical consolidated quotes",
             "delayed_minutes": 15,
         }
 
@@ -288,7 +288,7 @@ def sparklines_for(symbols: list[str]) -> dict[str, list[float]]:
 def quotes(symbols: str = Query(..., min_length=1, max_length=600), sparkline: bool = False) -> list[dict]:
     parsed = [item.strip().upper() for item in symbols.split(",") if item.strip()]
     if len(parsed) > 50:
-        raise HTTPException(status_code=422, detail="一次最多查询 50 个股票代码。")
+        raise HTTPException(status_code=422, detail="You can query at most 50 symbols at a time.")
     from .config import valid_symbol
 
     parsed = [item for item in parsed if valid_symbol(item)]
@@ -325,7 +325,7 @@ def asset_detail(symbol: str) -> dict:
     symbol = _symbol_or_422(symbol)
     asset = get_asset(symbol)
     if not asset:
-        raise HTTPException(status_code=404, detail="没有找到这个股票代码。")
+        raise HTTPException(status_code=404, detail="No data was found for this symbol.")
     return asset
 
 
@@ -397,7 +397,7 @@ def stock_summary(symbol: str) -> dict:
         return cached
     asset = get_asset(symbol)
     if not asset:
-        raise HTTPException(status_code=404, detail="没有找到这个股票代码。")
+        raise HTTPException(status_code=404, detail="No data was found for this symbol.")
     snapshots = snapshots_for([symbol])
     snapshot = snapshots.get(symbol)
     daily = _daily_for(symbol, 900)
@@ -410,7 +410,7 @@ def stock_summary(symbol: str) -> dict:
         "asset": asset,
         "snapshot": snapshot,
         "analysis": analysis,
-        "feed": {"name": DATA_FEED, "label": "SIP 综合行情（约延迟 15 分钟）"},
+        "feed": {"name": DATA_FEED, "label": "SIP consolidated quotes (about 15 minutes delayed)"},
     }
     return cache.set(f"summary:{symbol}", summary)
 
@@ -425,7 +425,7 @@ def snapshot(symbol: str) -> dict:
     symbol = _symbol_or_422(symbol)
     data = snapshots_for([symbol]).get(symbol)
     if not data:
-        raise HTTPException(status_code=404, detail="暂时没有这只股票的行情快照。")
+        raise HTTPException(status_code=404, detail="No quote snapshot is available for this symbol yet.")
     return data
 
 
@@ -473,18 +473,18 @@ def _action_date(entry: dict) -> tuple[str, str]:
 
 
 _ACTION_GROUPS = {
-    "cash_dividends": ("现金分红", "dividend"),
-    "stock_dividends": ("股票分红", "dividend"),
-    "stock_splits": ("拆股", "split"),
-    "reverse_splits": ("反向拆股", "split"),
-    "mergers": ("并购", "merger"),
-    "cash_mergers": ("现金并购", "merger"),
-    "stock_mergers": ("换股并购", "merger"),
-    "spinoffs": ("分拆", "spinoff"),
-    "redemptions": ("赎回", "other"),
-    "name_changes": ("更名", "other"),
-    "worthless_removals": ("退市", "other"),
-    "rights_distributions": ("供股", "other"),
+    "cash_dividends": ("Cash dividend", "dividend"),
+    "stock_dividends": ("Stock dividend", "dividend"),
+    "stock_splits": ("Stock split", "split"),
+    "reverse_splits": ("Reverse split", "split"),
+    "mergers": ("Merger", "merger"),
+    "cash_mergers": ("Cash merger", "merger"),
+    "stock_mergers": ("Stock-for-stock merger", "merger"),
+    "spinoffs": ("Spinoff", "spinoff"),
+    "redemptions": ("Redemption", "other"),
+    "name_changes": ("Name change", "other"),
+    "worthless_removals": ("Delisting", "other"),
+    "rights_distributions": ("Rights distribution", "other"),
 }
 
 
@@ -627,7 +627,7 @@ def crypto() -> list[dict]:
             change = price - prev_close if price is not None and prev_close else None
             rows.append({
                 "symbol": symbol,
-                "name": {"BTC/USD": "比特币", "ETH/USD": "以太坊", "SOL/USD": "Solana"}.get(symbol, symbol),
+                "name": {"BTC/USD": "Bitcoin", "ETH/USD": "Ethereum", "SOL/USD": "Solana"}.get(symbol, symbol),
                 "price": price,
                 "previous_close": prev_close,
                 "change": change,
@@ -682,7 +682,7 @@ def overview() -> dict:
         "news": news_future.result(),
         "crypto": crypto_future.result(),
         "calendar": calendar_future.result(),
-        "feed": {"name": DATA_FEED, "label": "SIP 综合行情（约延迟 15 分钟）", "delay_minutes": 15},
+        "feed": {"name": DATA_FEED, "label": "SIP consolidated quotes (about 15 minutes delayed)", "delay_minutes": 15},
     }
 
 
@@ -728,7 +728,7 @@ def stock_trades(symbol: str, limit: int = Query(100, ge=1, le=1000)) -> dict:
         return {
             "symbol": symbol,
             "feed": "iex",
-            "feed_label": "IEX 逐笔（非 consolidated SIP，可能不完整）",
+            "feed_label": "IEX ticks (not consolidated SIP, may be incomplete)",
             "trades": rows,
             "count": len(rows),
         }
@@ -765,7 +765,7 @@ def quote_history(symbol: str, limit: int = 100) -> dict:
         return {
             "symbol": symbol,
             "feed": "iex",
-            "feed_label": "IEX 历史报价（非 consolidated SIP，可能不完整）",
+            "feed_label": "IEX historical quotes (not consolidated SIP, may be incomplete)",
             "quotes": rows,
             "count": len(rows),
         }

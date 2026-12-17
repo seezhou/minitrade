@@ -34,11 +34,11 @@ class UpstreamError(RuntimeError):
 
 
 _ERRORS = {
-    401: "Alpaca 拒绝了当前密钥，请检查 .env 中的模拟账户配置。",
-    403: "当前 Alpaca 订阅不包含这项数据或功能。",
-    404: "Alpaca 没有找到对应的数据。",
-    422: "Alpaca 无法处理这个请求，请检查参数。",
-    429: "请求过于频繁，请稍后再试。",
+    401: "Alpaca rejected the current credentials. Check the paper account settings in .env.",
+    403: "Your current Alpaca subscription does not include this data or feature.",
+    404: "Alpaca could not find the requested data.",
+    422: "Alpaca could not process this request. Check the parameters.",
+    429: "Too many requests. Please try again later.",
 }
 
 
@@ -75,7 +75,7 @@ def request(
             if attempt == 0:
                 time.sleep(0.3)
                 continue
-            raise UpstreamError(502, "无法连接 Alpaca 服务，请检查网络。", "network") from None
+            raise UpstreamError(502, "Could not reach Alpaca. Check your network.", "network") from None
 
         if response.status_code < 400:
             if not response.content:
@@ -83,13 +83,13 @@ def request(
             try:
                 return response.json()
             except ValueError:
-                raise UpstreamError(502, "Alpaca 返回了无法解析的数据。", "bad_json") from None
+                raise UpstreamError(502, "Alpaca returned data that could not be parsed.", "bad_json") from None
 
         if response.status_code in (429, 500, 502, 503, 504) and attempt == 0:
             time.sleep(0.5)
             continue
 
-        message = _ERRORS.get(response.status_code, "Alpaca 服务暂时不可用，请稍后再试。")
+        message = _ERRORS.get(response.status_code, "Alpaca is temporarily unavailable. Please try again later.")
         upstream_message = None
         try:
             body = response.json()
@@ -97,11 +97,11 @@ def request(
         except ValueError:
             upstream_message = None
         if response.status_code in (400, 422) and upstream_message:
-            message = f"请求未通过 Alpaca 校验：{str(upstream_message)[:220]}"
+            message = f"Alpaca rejected the request: {str(upstream_message)[:220]}"
         log.warning("Alpaca %s %s -> %s", method, path, response.status_code)
         raise UpstreamError(response.status_code, message, f"http_{response.status_code}")
 
-    raise UpstreamError(502, "无法连接 Alpaca 服务，请检查网络。", "network") from last_exc
+    raise UpstreamError(502, "Could not reach Alpaca. Check your network.", "network") from last_exc
 
 
 def data_get(path: str, params: dict[str, Any] | None = None, *, timeout: float = 20) -> Any:
@@ -242,7 +242,7 @@ def normalize_snapshot(symbol: str, raw: dict, asset: dict | None = None) -> dic
         "trade_exchange": trade.get("x"),
         "minute": normalize_bar(minute, symbol=symbol) if minute else None,
         "feed": DATA_FEED,
-        "feed_label": "SIP 综合行情（约延迟 15 分钟）",
+        "feed_label": "SIP consolidated quotes (about 15 minutes delayed)",
         "logo_url": f"/api/stocks/{symbol}/logo",
     }
     if asset:

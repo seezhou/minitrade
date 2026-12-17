@@ -8,20 +8,20 @@ import { Icon } from "../icons.js";
 import { Modal, Logo } from "../ui.js";
 
 const ORDER_TYPES = [
-  { value: "market", label: "市价单 · 立即按市场价成交" },
-  { value: "limit", label: "限价单 · 指定成交价格" },
-  { value: "stop", label: "止损市价单 · 触发后按市价卖出/买入" },
-  { value: "stop_limit", label: "止损限价单 · 触发后按限价挂单" },
-  { value: "trailing_stop", label: "追踪止损单 · 随价格移动的保护单" },
+  { value: "market", label: "Market order · fills immediately at the market price" },
+  { value: "limit", label: "Limit order · fills at the price you set" },
+  { value: "stop", label: "Stop market order · becomes a market order once triggered" },
+  { value: "stop_limit", label: "Stop-limit order · places a limit order once triggered" },
+  { value: "trailing_stop", label: "Trailing stop order · a protective order that follows the price" },
 ];
 
 const TIF_OPTIONS = [
-  ["day", "DAY · 当日有效"],
-  ["gtc", "GTC · 撤销前有效"],
-  ["opg", "OPG · 开盘成交"],
-  ["cls", "CLS · 收盘成交"],
-  ["ioc", "IOC · 立即成交否则取消"],
-  ["fok", "FOK · 全部成交否则取消"],
+  ["day", "DAY · valid for the day"],
+  ["gtc", "GTC · good until canceled"],
+  ["opg", "OPG · fills at the open"],
+  ["cls", "CLS · fills at the close"],
+  ["ioc", "IOC · fill immediately or cancel"],
+  ["fok", "FOK · fill completely or cancel"],
 ];
 
 export function TradeTicketOverlay() {
@@ -63,7 +63,7 @@ function TradeTicket({ symbol, initialSide }) {
   const position = store.positions.find((item) => item.symbol === symbol);
   const held = Number(position?.qty_available ?? position?.qty ?? 0);
   const buyingPower = Number(store.account?.buying_power ?? 0);
-  const accountType = store.account?.multiplier ? `保证金 ${store.account.multiplier}x` : "现金账户";
+  const accountType = store.account?.multiplier ? `Margin ${store.account.multiplier}x` : "Cash account";
 
   useEffect(() => {
     if (!marketPrice) return;
@@ -95,10 +95,10 @@ function TradeTicket({ symbol, initialSide }) {
   const estimatedValue = qtyMode === "notional" ? Number(notional || 0) : estimatedQty * Number(marketPrice || limitPrice || 0);
 
   const disabledReason = useMemo(() => {
-    if (!symbol) return "请选择股票。";
-    if (side === "sell" && qtyMode === "notional") return "卖出请使用股数。";
-    if (orderClass !== "simple" && (orderType === "stop" || orderType === "stop_limit" || isTrailing)) return "括号单 / OCO / OTO 只支持市价或限价主单。";
-    if (orderClass === "bracket" && side === "sell") return "括号单目前只支持买入方向。";
+    if (!symbol) return "Please choose a stock.";
+    if (side === "sell" && qtyMode === "notional") return "Use a share quantity for sell orders.";
+    if (orderClass !== "simple" && (orderType === "stop" || orderType === "stop_limit" || isTrailing)) return "Bracket / OCO / OTO orders only support a market or limit parent order.";
+    if (orderClass === "bracket" && side === "sell") return "Bracket orders only support the buy side for now.";
     return "";
   }, [symbol, side, qtyMode, orderClass, orderType, isTrailing]);
 
@@ -129,21 +129,21 @@ function TradeTicket({ symbol, initialSide }) {
   }
 
   function validate() {
-    if (!qtyMode || (qtyMode === "shares" && (!qty || Number(qty) <= 0))) return "请输入有效股数。";
-    if (qtyMode === "notional" && (!notional || Number(notional) <= 0)) return "请输入有效的金额。";
-    if (needsLimit && (!limitPrice || Number(limitPrice) <= 0)) return "请输入有效限价。";
-    if (needsStop && (!stopPrice || Number(stopPrice) <= 0)) return "请输入有效触发价。";
-    if (isTrailing && (!trailValue || Number(trailValue) <= 0)) return "请输入有效的追踪值。";
+    if (!qtyMode || (qtyMode === "shares" && (!qty || Number(qty) <= 0))) return "Please enter a valid share quantity.";
+    if (qtyMode === "notional" && (!notional || Number(notional) <= 0)) return "Please enter a valid amount.";
+    if (needsLimit && (!limitPrice || Number(limitPrice) <= 0)) return "Please enter a valid limit price.";
+    if (needsStop && (!stopPrice || Number(stopPrice) <= 0)) return "Please enter a valid stop price.";
+    if (isTrailing && (!trailValue || Number(trailValue) <= 0)) return "Please enter a valid trail value.";
     if (side === "sell" && qtyMode === "shares" && Number(qty) > held && !allowShort) {
-      return `可卖 ${held} 股。如需做空，请在高级选项中勾选「允许做空」。`;
+      return `You can sell ${held} shares. To go short, check "Allow short selling" in Advanced options.`;
     }
-    if (orderClass === "bracket" && (!takeProfit || !stopLoss)) return "括号订单需要填写止盈价与止损价。";
-    if (orderClass === "oco" && (!takeProfit || !stopLoss)) return "OCO 需要同时填写止盈价与止损价。";
-    if (orderClass === "oto" && !takeProfit && !stopLoss) return "OTO 至少需要一个止盈或止损出口。";
-    if (clientOrderId.trim().length > 48) return "client order id 最多 48 个字符。";
-    if (extendedHours && (orderType !== "limit" || tif !== "day")) return "延长时段只支持限价单 + DAY。";
-    if (extendedHours && isFractional) return "延长时段需要整数股。";
-    if (isFractional && (orderType !== "market" || tif !== "day" || extendedHours)) return "碎股只支持市价 + DAY + 非延长时段。";
+    if (orderClass === "bracket" && (!takeProfit || !stopLoss)) return "A bracket order needs both a take-profit price and a stop-loss price.";
+    if (orderClass === "oco" && (!takeProfit || !stopLoss)) return "An OCO order needs both a take-profit price and a stop-loss price.";
+    if (orderClass === "oto" && !takeProfit && !stopLoss) return "An OTO order needs at least one take-profit or stop-loss exit.";
+    if (clientOrderId.trim().length > 48) return "client order id can be at most 48 characters.";
+    if (extendedHours && (orderType !== "limit" || tif !== "day")) return "Extended hours only support limit orders with DAY time in force.";
+    if (extendedHours && isFractional) return "Extended-hours orders require whole shares.";
+    if (isFractional && (orderType !== "market" || tif !== "day" || extendedHours)) return "Fractional shares only support market orders with DAY time in force outside extended hours.";
     return "";
   }
 
@@ -159,7 +159,7 @@ function TradeTicket({ symbol, initialSide }) {
     try {
       await api("/api/orders", { method: "POST", body: buildPayload() });
       closeTrade();
-      notify(`${side === "buy" ? "买入" : "卖出"} ${symbol} 的模拟订单已提交`, "success");
+      notify(`Paper ${side === "buy" ? "buy" : "sell"} order for ${symbol} submitted`, "success");
       await refreshTrading({ silent: true });
     } catch (reason) {
       setError(reason.message);
@@ -174,135 +174,135 @@ function TradeTicket({ symbol, initialSide }) {
         <div class="row" style="gap:11px">
           <${Logo} symbol=${symbol} />
           <div>
-            <h2 style="font-size:16px">${symbol} 模拟交易</h2>
-            <div class="card-sub">Alpaca 纸面账户 · ${accountType}</div>
+            <h2 style="font-size:16px">${symbol} paper trade</h2>
+            <div class="card-sub">Alpaca paper account · ${accountType}</div>
           </div>
         </div>
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" onClick=${closeTrade} aria-label="关闭"><${Icon} name="x" size=${16} /></button>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" onClick=${closeTrade} aria-label="Close"><${Icon} name="x" size=${16} /></button>
       </div>
 
       <div class="modal-body">
         <div class="ticket-side">
-          <button type="button" class=${cls("buy", side === "buy" && "active")} onClick=${() => setSide("buy")}>买入</button>
-          <button type="button" class=${cls("sell", side === "sell" && "active")} onClick=${() => setSide("sell")}>卖出</button>
+          <button type="button" class=${cls("buy", side === "buy" && "active")} onClick=${() => setSide("buy")}>Buy</button>
+          <button type="button" class=${cls("sell", side === "sell" && "active")} onClick=${() => setSide("sell")}>Sell</button>
         </div>
 
         <div class="row-between" style="background:var(--surface-2);border-radius:9px;padding:9px 11px">
           <div>
-            <div class="text-xs text-muted">最新价格</div>
+            <div class="text-xs text-muted">Last price</div>
             <div style="font-size:17px;font-weight:800" class="tabular">${marketPrice != null ? fmt.price(marketPrice) : "—"}</div>
           </div>
           <div class="text-right">
             <div class=${cls("text-sm", toneClass(changePct))} style="font-weight:700">${change != null ? fmt.moneySigned(change) : "—"} ${changePct != null ? fmt.pct(changePct) : ""}</div>
-            <div class="text-xs text-muted">${position ? `持有 ${fmt.num(position.qty, 4)} 股 · 可卖 ${fmt.num(held, 4)}` : "当前无持仓"}</div>
+            <div class="text-xs text-muted">${position ? `Holding ${fmt.num(position.qty, 4)} shares · ${fmt.num(held, 4)} sellable` : "No position"}</div>
           </div>
         </div>
 
         <div class="field">
-          <label>订单类型</label>
+          <label>Order type</label>
           <select class="select" value=${orderType} onChange=${(event) => setOrderType(event.currentTarget.value)}>
             ${ORDER_TYPES.map((item) => html`<option value=${item.value}>${item.label}</option>`)}
           </select>
         </div>
 
         ${orderType === "market" && side === "buy" && html`<div class="seg">
-          <button type="button" class=${cls(qtyMode === "shares" && "active")} onClick=${() => setQtyMode("shares")}>按股数</button>
-          <button type="button" class=${cls(qtyMode === "notional" && "active")} onClick=${() => setQtyMode("notional")}>按金额</button>
+          <button type="button" class=${cls(qtyMode === "shares" && "active")} onClick=${() => setQtyMode("shares")}>Shares</button>
+          <button type="button" class=${cls(qtyMode === "notional" && "active")} onClick=${() => setQtyMode("notional")}>Amount</button>
         </div>`}
 
         <div class="grid-2" style="gap:9px">
           ${qtyMode === "notional" ? html`<div class="field">
-            <label>金额（美元）</label>
-            <div class="input-wrap"><input class="input" type="number" min="1" step="1" value=${notional} onInput=${(event) => setNotional(event.currentTarget.value)} placeholder="例如 500" /><span class="input-suffix">USD</span></div>
+            <label>Amount (USD)</label>
+            <div class="input-wrap"><input class="input" type="number" min="1" step="1" value=${notional} onInput=${(event) => setNotional(event.currentTarget.value)} placeholder="e.g. 500" /><span class="input-suffix">USD</span></div>
           </div>` : html`<div class="field">
-            <label>数量（股）</label>
-            <div class="input-wrap"><input class="input" type="number" min="0.0001" step="0.0001" value=${qty} onInput=${(event) => setQty(event.currentTarget.value)} placeholder="例如 10" /><span class="input-suffix">股</span></div>
+            <label>Quantity (shares)</label>
+            <div class="input-wrap"><input class="input" type="number" min="0.0001" step="0.0001" value=${qty} onInput=${(event) => setQty(event.currentTarget.value)} placeholder="e.g. 10" /><span class="input-suffix">shares</span></div>
           </div>`}
           ${needsLimit ? html`<div class="field">
-            <label>限价</label>
+            <label>Limit price</label>
             <div class="input-wrap"><input class="input" type="number" min="0.01" step="0.01" value=${limitPrice} onInput=${(event) => setLimitPrice(event.currentTarget.value)} /><span class="input-suffix">USD</span></div>
           </div>` : needsStop ? html`<div class="field">
-            <label>触发价</label>
+            <label>Stop price</label>
             <div class="input-wrap"><input class="input" type="number" min="0.01" step="0.01" value=${stopPrice} onInput=${(event) => setStopPrice(event.currentTarget.value)} /><span class="input-suffix">USD</span></div>
           </div>` : isTrailing ? html`<div class="field">
-            <label>追踪方式</label>
+            <label>Trail method</label>
             <select class="select" value=${trailMode} onChange=${(event) => setTrailMode(event.currentTarget.value)}>
-              <option value="percent">按百分比</option>
-              <option value="price">按固定金额</option>
+              <option value="percent">Percent</option>
+              <option value="price">Fixed amount</option>
             </select>
           </div>` : html`<div class="field">
-            <label>预估价格</label>
-            <div class="input-wrap"><input class="input" value=${marketPrice != null ? marketPrice.toFixed(2) : ""} disabled /><span class="input-suffix">市价</span></div>
+            <label>Estimated price</label>
+            <div class="input-wrap"><input class="input" value=${marketPrice != null ? marketPrice.toFixed(2) : ""} disabled /><span class="input-suffix">Market</span></div>
           </div>`}
         </div>
 
         ${orderType === "stop_limit" && html`<div class="field">
-          <label>限价</label>
+          <label>Limit price</label>
           <div class="input-wrap"><input class="input" type="number" min="0.01" step="0.01" value=${limitPrice} onInput=${(event) => setLimitPrice(event.currentTarget.value)} /><span class="input-suffix">USD</span></div>
         </div>`}
 
         ${isTrailing && html`<div class="field">
-          <label>${trailMode === "percent" ? "追踪百分比" : "追踪金额"}</label>
+          <label>${trailMode === "percent" ? "Trail percent" : "Trail amount"}</label>
           <div class="input-wrap"><input class="input" type="number" min="0.01" step="0.01" value=${trailValue} onInput=${(event) => setTrailValue(event.currentTarget.value)} /><span class="input-suffix">${trailMode === "percent" ? "%" : "USD"}</span></div>
         </div>`}
 
         <div class="ticket-summary">
-          <div class="row"><span>预估${qtyMode === "notional" ? "股数" : "金额"}</span><b>${qtyMode === "notional" ? `${fmt.num(estimatedQty, 4)} 股` : fmt.money(estimatedValue)}</b></div>
-          <div class="row"><span>可用购买力</span><b>${fmt.money(buyingPower)}</b></div>
-          ${side === "sell" && html`<div class="row"><span>可卖股数</span><b>${fmt.num(held, 4)} 股</b></div>`}
+          <div class="row"><span>Estimated ${qtyMode === "notional" ? "shares" : "amount"}</span><b>${qtyMode === "notional" ? `${fmt.num(estimatedQty, 4)} shares` : fmt.money(estimatedValue)}</b></div>
+          <div class="row"><span>Available buying power</span><b>${fmt.money(buyingPower)}</b></div>
+          ${side === "sell" && html`<div class="row"><span>Sellable shares</span><b>${fmt.num(held, 4)} shares</b></div>`}
         </div>
 
         <button type="button" class="btn btn-ghost btn-sm" style="justify-self:start;padding:0" onClick=${() => setAdvanced((value) => !value)}>
-          <${Icon} name=${advanced ? "chevronDown" : "chevronRight"} size=${13} />高级选项（有效期、订单类别、client id）
+          <${Icon} name=${advanced ? "chevronDown" : "chevronRight"} size=${13} />Advanced options (time in force, order class, client id)
         </button>
 
         ${advanced && html`<div class="ticket-advanced">
           <div class="field">
-            <label>订单有效期</label>
+            <label>Time in force</label>
             <select class="select" value=${tif} onChange=${(event) => setTif(event.currentTarget.value)}>
               ${TIF_OPTIONS.map(([value, label]) => html`<option value=${value}>${label}</option>`)}
             </select>
           </div>
           <label class="ticket-toggle">
-            <span>允许在延长时段成交 ${extendedHours ? html`<span class="badge badge-amber">盘前/盘后</span>` : null}</span>
+            <span>Allow fills during extended hours ${extendedHours ? html`<span class="badge badge-amber">Pre / after</span>` : null}</span>
             <input type="checkbox" checked=${extendedHours} onChange=${(event) => setExtendedHours(event.currentTarget.checked)} />
           </label>
           <div class="field">
-            <label>订单类别</label>
+            <label>Order class</label>
             <select class="select" value=${orderClass} onChange=${(event) => setOrderClass(event.currentTarget.value)}>
-              <option value="simple">普通订单 simple</option>
-              <option value="bracket" disabled=${side === "sell"}>括号单 bracket（仅买入）</option>
-              <option value="oco">OCO · 止盈止损互斥</option>
-              <option value="oto">OTO · 主单触发附加单</option>
+              <option value="simple">Simple order</option>
+              <option value="bracket" disabled=${side === "sell"}>Bracket (buy only)</option>
+              <option value="oco">OCO · take-profit and stop-loss are mutually exclusive</option>
+              <option value="oto">OTO · the parent order triggers an attached order</option>
             </select>
           </div>
           ${orderClass !== "simple" && html`<div class="grid-2" style="gap:9px">
-            <div class="field"><label>止盈价${orderClass === "oto" ? "（可选）" : ""}</label><input class="input input-sm" type="number" min="0.01" step="0.01" value=${takeProfit} onInput=${(event) => setTakeProfit(event.currentTarget.value)} /></div>
-            <div class="field"><label>止损价${orderClass === "oto" ? "（可选）" : ""}</label><input class="input input-sm" type="number" min="0.01" step="0.01" value=${stopLoss} onInput=${(event) => setStopLoss(event.currentTarget.value)} /></div>
+            <div class="field"><label>Take-profit price${orderClass === "oto" ? " (optional)" : ""}</label><input class="input input-sm" type="number" min="0.01" step="0.01" value=${takeProfit} onInput=${(event) => setTakeProfit(event.currentTarget.value)} /></div>
+            <div class="field"><label>Stop-loss price${orderClass === "oto" ? " (optional)" : ""}</label><input class="input input-sm" type="number" min="0.01" step="0.01" value=${stopLoss} onInput=${(event) => setStopLoss(event.currentTarget.value)} /></div>
           </div>`}
           <div class="field">
-            <label>Client order ID（可选，最多 48 字符）</label>
+            <label>Client order ID (optional, max 48 characters)</label>
             <div class="row" style="gap:6px">
-              <input class="input input-sm grow" maxlength="48" value=${clientOrderId} onInput=${(event) => setClientOrderId(event.currentTarget.value)} placeholder="留空由 Alpaca 自动生成" />
-              <button type="button" class="btn btn-sm" onClick=${() => setClientOrderId(`mt-${symbol.toLowerCase()}-${Date.now().toString(36)}`)}>生成</button>
+              <input class="input input-sm grow" maxlength="48" value=${clientOrderId} onInput=${(event) => setClientOrderId(event.currentTarget.value)} placeholder="Leave empty to let Alpaca generate one" />
+              <button type="button" class="btn btn-sm" onClick=${() => setClientOrderId(`mt-${symbol.toLowerCase()}-${Date.now().toString(36)}`)}>Generate</button>
             </div>
           </div>
           <label class="ticket-toggle">
-            <span>允许做空（卖出超过持仓）</span>
+            <span>Allow short selling (sell more than you hold)</span>
             <input type="checkbox" checked=${allowShort} onChange=${(event) => setAllowShort(event.currentTarget.checked)} />
           </label>
-          <p class="text-xs text-muted">延长时段仅支持限价单 + DAY 有效期、整数股；碎股仅支持市价单 + DAY。括号单仅买入；OCO 需要止盈 + 止损；OTO 至少需要一个出口。</p>
+          <p class="text-xs text-muted">Extended hours only support limit orders with DAY time in force and whole shares; fractional shares only support market orders with DAY. Bracket orders are buy-only; OCO needs both take-profit and stop-loss; OTO needs at least one exit.</p>
         </div>`}
 
         ${error && html`<div class="error-banner">${error}</div>`}
         ${disabledReason && !error && html`<div class="error-banner">${disabledReason}</div>`}
 
-        <div class="modal-note">此订单只会发送到 Alpaca 纸面账户，不涉及真实资金。提交前请确认方向、数量和价格。</div>
+        <div class="modal-note">This order is only sent to your Alpaca paper account and involves no real money. Confirm the side, quantity and price before submitting.</div>
 
         <div class="modal-actions">
-          <button type="button" class="btn" onClick=${closeTrade}>取消</button>
+          <button type="button" class="btn" onClick=${closeTrade}>Cancel</button>
           <button type="submit" class=${cls("btn", side === "buy" ? "btn-buy" : "btn-sell")} disabled=${submitting}>
-            ${submitting ? html`<span class="spinner" />提交中…` : `确认${side === "buy" ? "买入" : "卖出"}`}
+            ${submitting ? html`<span class="spinner" />Submitting…` : `Confirm ${side === "buy" ? "buy" : "sell"}`}
           </button>
         </div>
       </div>
@@ -329,7 +329,7 @@ export function ModifyOrderOverlay({ order, onClose, onDone }) {
       if (stopPrice) body.stop_price = Number(stopPrice);
       if (trail) body.trail = Number(trail);
       const updated = await api(`/api/orders/${order.id}`, { method: "PATCH", body });
-      notify(`订单已修改，新订单号 ${String(updated.id).slice(0, 8)}…`, "success");
+      notify(`Order modified, new order id ${String(updated.id).slice(0, 8)}…`, "success");
       onClose?.();
       await onDone?.(updated);
     } catch (reason) {
@@ -339,17 +339,17 @@ export function ModifyOrderOverlay({ order, onClose, onDone }) {
     }
   }
 
-  return html`<${Modal} title=${`修改订单 · ${order.symbol}`} subtitle="Alpaca 会用新订单替换旧订单，订单号会变化。" onClose=${onClose}>
+  return html`<${Modal} title=${`Modify order · ${order.symbol}`} subtitle="Alpaca replaces the old order with a new one, so the order id changes." onClose=${onClose}>
     <form class="stack" onSubmit=${submit}>
-      <div class="field"><label>数量（股）</label><input class="input" type="number" min="0.0001" step="0.0001" value=${qty} onInput=${(event) => setQty(event.currentTarget.value)} /></div>
-      ${order.type === "limit" && html`<div class="field"><label>限价</label><input class="input" type="number" min="0.01" step="0.01" value=${limitPrice} onInput=${(event) => setLimitPrice(event.currentTarget.value)} /></div>`}
-      ${["stop", "stop_limit"].includes(order.type) && html`<div class="field"><label>触发价</label><input class="input" type="number" min="0.01" step="0.01" value=${stopPrice} onInput=${(event) => setStopPrice(event.currentTarget.value)} /></div>`}
-      ${order.type === "trailing_stop" && html`<div class="field"><label>追踪金额</label><input class="input" type="number" min="0.01" step="0.01" value=${trail} onInput=${(event) => setTrail(event.currentTarget.value)} /></div>`}
+      <div class="field"><label>Quantity (shares)</label><input class="input" type="number" min="0.0001" step="0.0001" value=${qty} onInput=${(event) => setQty(event.currentTarget.value)} /></div>
+      ${order.type === "limit" && html`<div class="field"><label>Limit price</label><input class="input" type="number" min="0.01" step="0.01" value=${limitPrice} onInput=${(event) => setLimitPrice(event.currentTarget.value)} /></div>`}
+      ${["stop", "stop_limit"].includes(order.type) && html`<div class="field"><label>Stop price</label><input class="input" type="number" min="0.01" step="0.01" value=${stopPrice} onInput=${(event) => setStopPrice(event.currentTarget.value)} /></div>`}
+      ${order.type === "trailing_stop" && html`<div class="field"><label>Trail amount</label><input class="input" type="number" min="0.01" step="0.01" value=${trail} onInput=${(event) => setTrail(event.currentTarget.value)} /></div>`}
       ${error && html`<div class="error-banner">${error}</div>`}
-      <div class="modal-note">修改后旧订单会被替换。请刷新订单列表确认新订单状态。</div>
+      <div class="modal-note">The old order is replaced after the change. Refresh the order list to confirm the new order status.</div>
       <div class="modal-actions">
-        <button type="button" class="btn" onClick=${onClose}>取消</button>
-        <button class="btn btn-primary" disabled=${submitting}>${submitting ? "提交中…" : "保存修改"}</button>
+        <button type="button" class="btn" onClick=${onClose}>Cancel</button>
+        <button class="btn btn-primary" disabled=${submitting}>${submitting ? "Submitting…" : "Save changes"}</button>
       </div>
     </form>
   <//>`;

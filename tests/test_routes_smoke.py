@@ -130,7 +130,7 @@ def test_oversell_is_refused_before_submitting(client, upstream):
     calls = upstream("app.trading", handler)
     response = client.post("/api/orders", json={"symbol": "AAPL", "side": "sell", "order_type": "market", "qty": 5})
     assert response.status_code == 422
-    assert "可卖数量不足" in response.json()["detail"]
+    assert "Not enough shares to sell" in response.json()["detail"]
     # only the position/order lookups happened; no POST was sent
     assert [call[0] for call in calls] == ["/v2/positions", "/v2/orders"]
 

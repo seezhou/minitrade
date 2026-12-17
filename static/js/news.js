@@ -10,7 +10,7 @@ import { api } from "./api.js";
  * incremental poll of `/api/news` instead: every page that cares registers its
  * symbols, one shared request runs per minute, and unseen ids are counted.
  *
- * The point is a "有 N 条新新闻" prompt, never an auto-refreshing list.
+ * The point is a "N new articles" prompt, never an auto-refreshing list.
  */
 
 const POLL_MS = 60000;
@@ -22,7 +22,7 @@ class NewsWatch {
     this.inflight = false;
     this.seen = new Set();
     this.pending = [];
-    this.status = { state: "idle", message: "新闻监控未启动" };
+    this.status = { state: "idle", message: "The news watch is not running" };
     this.listeners = new Map();
   }
 
@@ -63,10 +63,10 @@ class NewsWatch {
     clearInterval(this.timer);
     this.timer = null;
     if (!this.subs.size) {
-      this.setStatus("idle", "没有页面在监控新闻");
+      this.setStatus("idle", "No page is watching news");
       return;
     }
-    this.setStatus("watching", "正在监控新闻…");
+    this.setStatus("watching", "Watching for news…");
     this.poll({ silent: true });
     this.timer = setInterval(() => this.poll(), POLL_MS);
   }
@@ -85,9 +85,9 @@ class NewsWatch {
         this.pending.push(...unseen);
         this.emit("pending", this.pending.slice());
       }
-      this.setStatus("watching", `监控 ${symbols.length} 只股票的新闻`);
+      this.setStatus("watching", `Watching news for ${symbols.length} symbols`);
     } catch (error) {
-      this.setStatus("error", error?.message || "新闻监控失败");
+      this.setStatus("error", error?.message || "The news watch failed");
     } finally {
       this.inflight = false;
     }
